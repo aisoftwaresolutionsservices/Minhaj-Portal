@@ -1,0 +1,9 @@
+{
+  "name": "MIC Bursary Counter",
+  "short_name": "MIC Bursary",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B2C8F",
+  "theme_color": "#0B2C8F",
+  "icons": [{ "src": "mic-logo.jpg", "sizes": "220x191", "type": "image/jpeg", "purpose": "any" }]
+}

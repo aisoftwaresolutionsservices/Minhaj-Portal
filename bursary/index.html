@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIC Bursary</title>
+<meta name="claude:search" content="A mobile bursary counter app demo for a school. Staff log in, find a student, sell uniforms and books from a product grid to raise a purchase invoice, record fee or purchase payments by cash, transfer or POS, print a slip receipt and see a daily cash-up. Royal blue, red and green point-of-sale screens in the school's crest colours with sample data.">
+<meta name="theme-color" content="#0B2C8F">
+<link rel="manifest" href="manifest.json">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/5.0.9/jspdf.plugin.autotable.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: busy school bursary counter, fast and calm · IDEA: OIC-style till · PICTURE: product grid + running cart
+   COLOUR/TYPE: MIC crest blue, red and green, Poppins numbers, Inter text · LAYOUT: one column phone app, sticky cart bar */
+:root{--navy:#0B2C8F;--navy2:#1A4BD1;--gold:#D4202A;--goldlt:#FDEEEE;--mgreen:#168A3E;--ondark:#FFD0D3;--green:#2E7D4F;--greenlt:#E6F4EC;--red:#C0392B;--redlt:#FBEAE8;
+--blue:#2563EB;--bluelt:#EEF2FF;--bg:#F4F6FA;--card:#fff;--border:#E3E7EE;--muted:#7D8896;--ink:#2F3642;--ais:#1E5BD8;--aisg:#2EAE5B}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font:15px/1.45 'Inter',sans-serif;background:var(--bg);color:var(--ink);max-width:480px;margin:0 auto;min-height:100vh}
+button,input{font:inherit}
+.scr{display:none;min-height:100vh;padding-bottom:110px}.scr.on{display:block}
+.bar{background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+.bar h1{font:700 16px 'Poppins';flex:1}.bar small{display:block;font:500 11px 'Inter';color:rgba(255,255,255,.6)}
+.ib{width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.12);color:#fff;font-size:18px;cursor:pointer;flex-shrink:0}
+.pad{padding:14px 16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px}
+.btn{border:none;border-radius:12px;padding:13px 16px;font:700 14px 'Poppins';cursor:pointer;min-height:46px}
+.btn.gold{background:var(--mgreen);color:#fff}.btn.navy{background:var(--navy);color:#fff}.btn.ghost{background:var(--goldlt);color:var(--navy);border:1.5px solid #F5C6C8}
+.btn:disabled{opacity:.5}.wide{width:100%}
+input.f{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;background:#fff;font-size:16px;outline:none}
+input.f:focus{border-color:var(--gold)}
+label.l{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 6px}
+.err{color:var(--red);font-size:12.5px;min-height:18px;margin-top:8px}
+.muted{color:var(--muted);font-size:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--border);background:#fff;border-radius:20px;padding:8px 14px;font-weight:600;font-size:12.5px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+/* login */
+#s-login{background:linear-gradient(160deg,var(--navy),var(--navy2));display:none;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px}
+#s-login.on{display:flex}
+.crest{width:104px;height:104px;border-radius:50%;background:#fff;padding:6px;border:3px solid var(--gold);box-shadow:0 8px 26px rgba(0,0,0,.3)}.crest img{width:100%;height:100%;object-fit:contain}
+.slip .logo{width:64px;height:auto;display:block;margin:0 auto 4px;filter:grayscale(1) contrast(1.3)}
+.lg-t{font:700 18px 'Poppins';color:#fff;margin-top:14px;text-align:center}.lg-s{color:var(--ondark);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+.lg-card{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:20px;margin-top:26px}
+.lg-card label.l{color:rgba(255,255,255,.55)}.lg-card input.f{background:#fff;border-color:#fff;color:var(--ink)}.lg-card input.f:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,32,42,.25)}
+.lg-card input.f::placeholder{color:#9AA3B2}
+.lg-card .err{color:#FF9A90}
+.demo{color:rgba(255,255,255,.5);font-size:11.5px;text-align:center;margin-top:12px;line-height:1.6}.demo b{color:var(--ondark)}
+.pw{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.5);font-size:10.5px;margin-top:22px}
+.ais{width:24px;height:24px;border-radius:7px;background:var(--ais);display:flex;align-items:center;justify-content:center}
+.ais span{background:#fff;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font:800 8px 'Poppins';color:#111;border-bottom:2px solid var(--aisg)}
+/* students */
+.st{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;background:#fff}
+.st:active{background:var(--goldlt)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font:700 13px 'Poppins';flex-shrink:0}
+.st b{display:block;font-size:14px;color:var(--navy)}.st span{font-size:12px;color:var(--muted)}
+/* account */
+.acc-hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:18px;padding:18px}
+.acc-hero b{font:700 17px 'Poppins'}
+.bals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.bal{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.bal small{font-size:10.5px;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.5px}
+.bal div{font:800 19px 'Poppins';margin-top:2px}.bal .due{color:#FF9A90}.bal .clr{color:#7CE9A9}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;gap:10px}
+.row:last-child{border-bottom:none}
+.amt-r{color:var(--red);font-weight:700;white-space:nowrap}.amt-g{color:var(--green);font-weight:700;white-space:nowrap}
+/* shop */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.prod{background:#fff;border:1.5px solid var(--border);border-radius:14px;padding:12px;cursor:pointer;position:relative;text-align:left;min-height:92px}
+.prod.in{border-color:var(--gold);background:var(--goldlt)}
+.prod b{display:block;padding-right:26px;font-size:13.5px;color:var(--navy);line-height:1.3}.prod .pr{font:700 15px 'Poppins';color:var(--ink);margin-top:8px}
+.prod .q{position:absolute;top:8px;right:8px;background:var(--navy);color:#fff;border-radius:12px;min-width:24px;height:24px;font:700 12px 'Poppins';display:flex;align-items:center;justify-content:center;padding:0 6px}
+.cartbar{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:#fff;border-top:1px solid var(--border);padding:12px 16px 16px;box-shadow:0 -6px 24px rgba(27,42,74,.1);z-index:30}
+.cl{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px}
+.cl span{flex:1}.qb{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border);background:#fff;font-weight:700;cursor:pointer}
+.tot{display:flex;justify-content:space-between;align-items:center;margin:8px 0 10px;font:800 20px 'Poppins';color:var(--navy)}
+/* pay */
+.big{font:800 30px 'Poppins';text-align:center;padding:14px;border:1.5px solid var(--border);border-radius:14px;width:100%;color:var(--navy);outline:none}
+.big:focus{border-color:var(--gold)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.seg2{grid-template-columns:1fr 1fr}
+.sg{border:1.5px solid var(--border);background:#fff;border-radius:12px;padding:11px 6px;font-weight:700;font-size:13px;cursor:pointer;min-height:46px;color:var(--navy)}
+.sg small{display:block;font-weight:600;font-size:11px;color:var(--muted)}
+.sg.on{background:var(--navy);border-color:var(--navy);color:#fff}.sg.on small{color:var(--ondark)}
+/* receipt (58mm style slip) */
+.slip{background:#fff;width:100%;max-width:300px;margin:0 auto;padding:16px 14px;font:12.5px/1.5 'Courier New',monospace;color:#111;border:1px dashed #bbb;border-radius:4px}
+.slip .c{text-align:center}.slip hr{border:none;border-top:1px dashed #999;margin:8px 0}
+.slip .r{display:flex;justify-content:space-between;gap:8px}.slip .r span:last-child{text-align:right;white-space:nowrap}
+.slip b.t{font-size:15px}
+/* today */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.kpi small{font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700}.kpi div{font:800 15px 'Poppins';color:var(--navy);margin-top:3px}
+#toast{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#busy{position:fixed;inset:0;background:rgba(27,42,74,.45);display:none;align-items:center;justify-content:center;z-index:90}
+#busy.show{display:flex}.sp{width:42px;height:42px;border:4px solid rgba(255,255,255,.3);border-top-color:var(--gold);border-radius:50%;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.ph{width:64px;height:64px;border-radius:50%;background:var(--gold);color:#fff;display:flex;align-items:center;justify-content:center;font:800 20px 'Poppins';flex-shrink:0;overflow:hidden;border:3px solid rgba(255,255,255,.25)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.hero-top{display:flex;align-items:center;gap:14px}
+.out{display:grid;gap:10px;margin-top:16px}
+.out a.btn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.wa{background:#25D366;color:#073b1c}.btn.bt{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+.wa-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.wa-img{width:100%;max-width:320px;margin:0 auto;display:block;border-radius:14px;box-shadow:0 6px 22px rgba(11,44,143,.25)}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.5}
+.net{border:none;border-radius:20px;padding:7px 14px;font:700 12px 'Inter';cursor:pointer;min-height:34px}
+.net.ok{background:var(--greenlt);color:var(--green)}.net.wait{background:#FFF4D6;color:#8A5A00}.net.off{background:var(--redlt);color:var(--red)}
+.flag{font-weight:700;border-radius:6px;padding:1px 6px}.flag.pending{background:#FFF4D6;color:#8A5A00}.flag.failed{background:var(--redlt);color:var(--red)}.flag.synced{background:var(--greenlt);color:var(--green)}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.d-hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:18px;padding:18px;margin-top:6px}
+.d-hero small{color:rgba(255,255,255,.7);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:700}
+.d-big{font:800 30px 'Poppins';margin-top:2px}.d-of{font-size:13px;color:rgba(255,255,255,.8)}
+.d-bar{height:10px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden;margin-top:10px}.d-bar span{display:block;height:100%;background:#7CE9A9;border-radius:6px}
+.card .d-bar{background:#EDF0F6}.card .d-bar span{background:var(--navy2)}.d-bar.sm{height:7px;margin:6px 0 4px}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;height:120px;align-items:end}
+.day{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.day span{width:100%;background:var(--navy2);border-radius:4px 4px 0 0;min-height:2px}.day small{font-size:9.5px;color:var(--muted);margin-top:3px}
+.remind{font-size:11.5px;font-weight:700;color:#0F7A3A;text-decoration:none}
+.print-head{display:none}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dates label.l{margin-top:10px}
+@page{size:A4;margin:12mm}            /* dashboard report */
+@page slip{size:58mm auto;margin:0}   /* receipt slip */
+.slip{page:slip}
+@media print{body.print-dash{max-width:none}body.print-dash *{visibility:hidden}body.print-dash #dashBody,body.print-dash #dashBody *{visibility:visible}
+  body.print-dash #dashBody{position:absolute;left:0;top:0;width:190mm;padding:0}body.print-dash .no-print{display:none!important}
+  body.print-dash .print-head{display:flex;gap:12px;align-items:center;border-bottom:2px solid #0B2C8F;padding-bottom:8px;margin-bottom:10px;font-size:11px}
+  body.print-dash .print-head img{width:60px}body.print-dash .d-hero{background:#fff;color:#000;border:1px solid #999}
+  body.print-dash .d-hero small,body.print-dash .d-of{color:#333}}
+@media print{body:not(.print-dash){max-width:none;background:#fff}body:not(.print-dash) *{visibility:hidden}body:not(.print-dash) .slip,body:not(.print-dash) .slip *{visibility:visible}
+  .slip{position:absolute;left:0;top:0;width:58mm;max-width:58mm;border:none;border-radius:0;padding:2mm 3mm;font-size:10.5px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section class="scr on" id="s-login">
+  <div class="crest"><img src="" class="mic-logo" alt="Minhaj International College crest"></div>
+  <div class="lg-t">MINHAJ INTERNATIONAL COLLEGE</div>
+  <div class="lg-s">Bursary Counter</div>
+  <div class="lg-card">
+    <label class="l" for="sid">Staff ID</label><input class="f" id="sid" autocomplete="username" placeholder="e.g. STAFF/010">
+    <label class="l" for="spin">PIN</label><input class="f" id="spin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••">
+    <button class="btn gold wide" style="margin-top:16px" id="loginBtn" onclick="login()">Log In →</button>
+    <div class="err" id="lgErr"></div>
+    <div class="demo" id="demoNote"></div>
+  </div>
+  <div class="pw"><div class="ais"><span>ais</span></div>Powered by AHLIY IMAM SOFTWARE SOLUTIONS</div>
+</section>
+
+<!-- STUDENTS -->
+<section class="scr" id="s-students">
+  <div class="bar"><h1>Find Student<small id="termLbl"></small></h1><button class="ib" id="dashBtn" onclick="openDash()" aria-label="Fees dashboard" style="display:none">📈</button><button class="ib" onclick="openToday()" aria-label="Today's cash-up">📊</button><button class="ib" onclick="logout()" aria-label="Log out">🚪</button></div>
+  <div class="pad"><button class="net" onclick="openSync()"></button><input class="f" id="q" placeholder="Search name, Student ID or class" oninput="drawStudents()" style="margin-top:10px"></div>
+  <div id="stList"></div>
+</section>
+
+<!-- ACCOUNT -->
+<section class="scr" id="s-account">
+  <div class="bar"><button class="ib" onclick="show('s-students')" aria-label="Back">←</button><h1>Student Account<small id="accSub"></small></h1></div>
+  <div class="pad"><button class="net" onclick="openSync()"></button><div id="accBody" style="margin-top:10px"></div></div>
+</section>
+
+<!-- SHOP -->
+<section class="scr" id="s-shop">
+  <div class="bar"><button class="ib" onclick="show('s-account')" aria-label="Back">←</button><h1>New Purchase<small id="shopSub"></small></h1></div>
+  <div class="pad" style="padding-bottom:0"><div class="chips" id="groups"></div><div class="grid" id="prods"></div></div>
+  <div class="cartbar" id="cartbar"></div>
+</section>
+
+<!-- PAY -->
+<section class="scr" id="s-pay">
+  <div class="bar"><button class="ib" onclick="show('s-account')" aria-label="Back">←</button><h1>Receive Payment<small id="paySub"></small></h1></div>
+  <div class="pad" id="payBody"></div>
+</section>
+
+<!-- RECEIPT -->
+<section class="scr" id="s-receipt">
+  <div class="bar"><h1>Saved ✓<small>Give the slip to the parent</small></h1></div>
+  <div class="pad"><div class="slip" id="slip"></div>
+    <div class="out">
+      <button class="btn navy" onclick="printSlip()">🖨 Print 58mm Slip</button>
+      <a class="btn bt" id="rawbtBtn" href="#">📶 Bluetooth Printer (RawBT)</a>
+      <label class="l" style="margin:6px 0 0">WhatsApp copy for the parent</label>
+      <img id="waImg" class="wa-img" alt="Receipt image that will be sent on WhatsApp">
+      <label class="l" for="waNum" style="margin:2px 0 0">Parent's WhatsApp number</label>
+      <input class="f" id="waNum" inputmode="tel" placeholder="2348012345678" oninput="setWa()">
+      <button class="btn wa" id="waBtn" onclick="sendWa()">📲 Send Receipt to WhatsApp</button>
+      <div class="hint" id="waHint"></div>
+      <button class="btn ghost" onclick="openAccount(CUR.student.id)">Done</button>
+    </div></div>
+</section>
+
+<!-- STATEMENT -->
+<section class="scr" id="s-stmt">
+  <div class="bar"><button class="ib" onclick="openAccount(CUR.student.id)" aria-label="Back">←</button><h1>Statement of Account<small id="stmSub"></small></h1></div>
+  <div class="pad" id="stmBody"></div>
+</section>
+
+<!-- SYNC -->
+<section class="scr" id="s-sync">
+  <div class="bar"><button class="ib" onclick="show('s-students')" aria-label="Back">←</button><h1>Sync<small>Entries saved on this phone</small></h1></div>
+  <div class="pad" id="syncBody"></div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="scr" id="s-dash">
+  <div class="bar"><button class="ib" onclick="show('s-students')" aria-label="Back">←</button><h1>Fees Dashboard<small id="dashSub"></small></h1></div>
+  <div class="pad" id="dashBody"></div>
+</section>
+
+<!-- TODAY -->
+<section class="scr" id="s-today">
+  <div class="bar"><button class="ib" onclick="show('s-students')" aria-label="Back">←</button><h1>My Cash-up Today<small id="todaySub"></small></h1></div>
+  <div class="pad" id="todayBody"></div>
+</section>
+
+<div id="busy"><div class="sp"></div></div><div id="toast"></div>
+
+<script>
+{
+// MIC crest (from General Settings → School Logo), 220px, embedded so it shows offline too
+const LOGO = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQEBAQFBQQFBwsHBwYGBw4KCggLEA4RERAOEA8SFBoWEhMYEw8QFh8XGBsbHR0dERYgIh8cIhocHRz/2wBDAQUFBQcGBw0HBw0cEhASHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBz/wAARCAC/ANwDASIAAhEBAxEB/8QAHQAAAgIDAQEBAAAAAAAAAAAAAAcGCAMEBQEJAv/EAEcQAAEDAwIDBQUFBAgFAwUAAAECAwQFBhEABxIhMQgTIkFRFDJhcYEVI0KRoRZSYrEXJENygpKiwRgzssLRU9LwJYOjw+H/xAAbAQACAwEBAQAAAAAAAAAAAAAABAMFBgIBB//EAEERAAEDAgQDBQUECQMEAwAAAAECAxEABAUhMUESUWEGE3GBkSIyobHBFFLR8BUjM0JicoLS4QcWJJKisvElwuL/2gAMAwEAAhEDEQA/AL+aNGjRRXmvdGvNFFe6NGjRRRo0axvyGorLjz7qGmW0lS1rUEpSB1JJ6DRrRWTOuXW7jpVtxFS6tPYhsAZ4nV4z8h1P00hb57SUioVhdq7Y0t2v19XJT6E/dMD94k8kp/iV9AdRWTs9Fajy7p3tut6ryo7BmOUWG6rukNBQGSgHjdAKgM8kjPTGrQ2CLZPeX6+D+EZqPlonzz6Gl21u3Kw3aJ4icp28tz5Zdaltb7V1NmznaXYdv1O6akg8P9UZKm0n+IjkB8yNc4N9oa+El16TRbNp6hn7xffOpHxCMAfVWthV91CHtdccqyrVi2kmFDRMozb/AHJflsJILrnsw90BBGCc5zqB2xdtUv1u8rXcvCpV2nVK23JCPtZhMd5Ur3gY7YAKm8A5I5ctKLxplkhNoyBO6vaPxy9Eiry37LvvIU5cuZJMEDbSfdy33UdCNqlqezzUKtVW6fcu8FYk1d1gyhDhBphSmgQCsA8SuHJAzrUY2F2wkP3FHdvq6Zkq20cdTR9pucUccJVnASM8kn3c9Mahm114VygXtthJuVxTlLcpUlmFUSMl6MporDKz+8242U/IjW3tS/c1BvagXpULecYot4Sn402WhwuqkCS4VsrW2BlAQoAAnyPlqAdo79ccLihntlGnKBvT7nZG0twviKSQJGntGVSM89E6agkTWak7e7NXA+/HoW6lzMPx47kpwGc4AhptPEtZ7xvGAOZ1LGdlLyocSHULR3heMaShLkUVRlCkPJUMpwpBSTkEeR665dVa+ydrN9p6oZadlV6VDj8TZSopWWmxw5HQ5PTlrG5QLVuO67zjbgz2m4lp02JDpcOVILPcsiOCp5tORxKKgOYyeg10jtBiAhK3OKfvZjf708qjd7NYe5K2gQBlkAVfuaRw7rHoakBvzfPbkj9pbUj3LTUe9KpCu8cSkeZRhK/0VqeWF2kbJvlz2QzTTKmk8LkWcOAoV6EnGP8AEBpOUTei5beoW0FGXJeecfU2/WXX0BSvYnXy1HStSuhKDnPXkNMCbQLD3utasXTcdJiUqBAmyGIdaQ/3TxYaVwh/vBgpBUFYTkg4HrjTLWKWd2eG5a4TzRkfMe6f+3xqsvez15YjjbVxJJgTnOZA65xIzOUGKsChaXEJWhQUlQyCDkEa/WqlRf6SNimGajRpxvfb11IeQtvxvtNEZ4uFPvDH4m+fqk6fu2+61u7n0tMyjS0F4J4nYylDjR6/MZ8x9ca7uMPUhvv2VcbfMbfzDUfLkTVWh/2+6dHCrlz8Dv8APpU40aNGq+mKNGjRooo0aNGiijRo0aKKNGjRooo0aNGiijRo1jfebjMuPOrS202kqUtRwEgDJJPkNFFalZrMG36bJqVSktxoUZHG46s8gP8Ac+g89VUqNdu7tRV56lW86/Rdu4bpbkVEDxySDzSjyUv4+6j4nX7uCdVu1Bfr1vUt9+Ht5Q3R7fKbJSZSv/TSf31Dz/Ak+qtO1+3oVV2zFK23rbFLaigIgy6YpKm21tK9w4zlORhQ6nJ1dqUnCUZCbgif5B/f/wCPjosy0b5QKjDUgTsZ3Mbchv4UuWrjsbaW0RCsNcB+nsyFxKvPhPJemQFFJSJS0KBLvCvHETyx05dONRbWhWHuEmPc84XHSdwIPsbFwSyFud+pOSzx9A26DlIHngeWoA1YTN8bguKm2+9Grb7oi3HT4TvcvxHF5Anx1ZAUwrPjByOfTJGrLWnZVH2osJin3HWRUabSpBkRpNRQj+rDOUIQMdU8yMc8k4wOQyyO/vHeJeZnxM/5+dbi7NnhNv3TSs1D2hlmNQeIfdMEZAKSR1pO7abXXhatcqFIjWtSg0mSuLJuSrOredlQMjDTLefCCgcJPIZ8uWmbG2qsay7et1i5ZzL71vOLchTpbncvISVlSUDhIJSAcY5g456W1x9o26tw6rIoG0lDXJ4Fd29Vn/C00fivoD8E5Vr2idlSpXQ+KluRdNQq8pw8S4kdxTMcH0ODxq+pHy1eowa3tB/zVwfuj2leegT5melZu7x+9vlFTWU6nMAmCJ3J1PIZ5VKKn2h9mbFhxKZFfiuM0/KY0eKynhaznPCD06noPPXF/wCNO0FAJiW5WpDSeim46yP0QddKoR9kNmGktewU9MoK7sNQoweeWvpwgjmpWeWMk6a1lt0+5qOmeq2pFIbWfumJob71SMclFKCeH5E59ca6TeYak8LbJVHNf9oEUo9Y3qUB19RAVpkBPhMk+NJpPbOsJ77qp0iqRGlnKjIYITn/ABJGu8zfGxm78+LNmmkTZ7OA0qe0niTzzji5jGfI8tNupW7bp7iPOjxR7W53LSHAPvF8JVwgeZwkn6aXV29l/by6QpxdCjxJZ5iTCyw6D68SMfrrrvcOd9lbJT4Kn4KH1FQpF0yQptz1H1EVh3C2Np97UG6n6HUEfa1fXFW3KeX3jTCWMBCG+HonAPIZ5nSb3Yti86JZZYnUmMzYFtMqhxYHtgSt5zhCG5juBhzxqyG8jBP59eVtDuns48uoWFcr1ZpzfiVTJ6wHCn0C/dX8lAfPU6287Qlvbil21bypyKRXkkNvwag1htas8gUq6ZPTOUnyOlrnAkPNqds18YjOMlDxTuOZBI51c4d2nuLNaE3KZSDlOY0AyOxgACdNt66NuXJUI9Zs/bi2Wo62KDBjruCU6jjSwgNgJjp5/wDMUeefID5jXK3N2HlQqqu9duHvsu5W1d89EbVwMTT58uiHD+90PRQPXUysva6o2Be1SmUaqpVa1XU5KlwJTfeOoknott3rg+YVnpy+HHr16X5eF31qh2F9mU+m28sMzanUWS938nh4u6QgHkkAgFR58+WlbK+esVd4nXSNQRyjQiNZru9s2cRXwtEcASCVGRmTmTvPEYETAjkTXS2a3pjbiRnaXU2TTrrgZblwnU8CipPvEJPQjzT9RkdG3qqtetSp7l2dQ91rZiik3xESovsx8pTN7paklIzzzlJKCfXhPI6cWzW6kTdC2ES8BmrRcNzYxHCUL6cWDzAJB5eRBHlztrq3ZfYF/ZiEmOJP3Sf/AKnbloaof1tq+qzuPeBIB5xr5j4jOmRo0aNVNMUaNGjRRRo0aNFFGjRo0UUaNGjRRRqvfaJvSpT36Vtray83BcLgbdWOjDXVSlfAJ8R9eQ89PC4q5GtuhVCrTFBMaEyp5fPqAOn1OB9dV27O9LlXJOundqrsuSptQU6xTmkgFXcNklfBnzWscI+CBq3w1AZbXfuDJEBPVZ09PePgBvSdwS6tNsn97M+H+dPCaYVtVPbvY+mUyyH69ApsxDAdIlOcC3ionicWrpxKUCeZ/TS8qzsayt06S9tqqa99uSGV1GDDZ76lymlrIcd7xJ4WnEAcRI65Hrz4u5lzW1ua43Lpyhb+5NOaU0ml3BHS37S0QeJlXH4Fg5yk55H56bGxW21uWfadMrcGlPQKnOp7YmLl+F0keI8Yzgc+fIDlj01m1POXbxkznM7/APvnW4+zM4VaB1YUFqHCUGOE8jtKdwROfKAanN01mgWPT51zVJLEctt8K3uEBxwDJSgHqeeTjoOZ1V2m0a6u1XXvtesOyKXt0wsiNGaUULnJB8j1CD5q6q8sDW9cDkvtL7qOUFla02FbiwZikkgSlno1n+LGVeiQB56tbSaVFo0FiHEZQywygIQhCQAkAYAAHQY1qFK/RaOBH7ZQzP3Adh/ERqdtBnNYZP8AylcavcGg59T05Dz5VzbWsyjWfSo9NpECPEiR0hKG2UBKUjSS7RW87lsoct2kO8MlQxIWk4JJGeDI6AAgqx14gOnFqxhOBr5j7iVx+v3dVZchRU4qS/kHyPerz/sPprIYvdKZa9k5qr6T/p9gjOJ4gpb4lLYmOZOlPTsu7bJu+oTb+uAGUtp5Uanpd5hHD76wOgOTwjHQA466tTdH2vFtyb+znsqKq2jijiSgqaKgc8KgCDgjIyOmc/DSu7K8ph3aaHFbKe+hSX2nUjqCVlYP1SsHTok977O73AQX+A8AX7vFjlnHlnTNmlIt08O4qj7Svurxh8u6pUQAdIBgCOUVRy8N/qzU7vtyRXoxpM22JinXqe22pQccSRxYIJzlOU+WAonnq1W1u4k3celO1J625dGiDhDCpbgKpGeqgjGUp6YJ656aQtW7ID9Vp9QqkqvPvXbLcVIVIxhnvFEkpCP3ST1znVobWiSoVuUpie22ie3FaRIS0cp7wIAVg+YznUVoy+hai6cjT3aC/wAMuLVluxRCkSDqIGsjmCSdZIrqqSFjBGRpH79bY2JcNMizbgqUSgVIuhiBVVOJaWl5QJCATyUDwnKTywD066eWqPdtO/ESbkhUBtSVx6DGMh5BAIMp8YSD8UtAn/7mrRl5bKw42YI0NY9SQoFKhINMTabdas2LWolhbgyGXGn0D7KrTbnGw+3nA8fmnPLmcpPI8iCJtelgsWZNuDcWl1atR1x21VOVSIj/AAxp7zSDjvEYJ59DjGRpB7FbBm7Ozw/ImOutVStSVVWnrcJ4YeAUt8KfJK0jKgPeCh6DTq7PG4r940GoWdcyCm46DmM+08cqdaB4cnPUpPhJ8wUnz1bX9u1iNsb5kALT74HXRYHInIjY9DUeHXjuHvhlRlCviNSk/Q1C51Vu22Lftu9ndwl1Gr1l+MWbdZ7v2KSh5Qyy20BxDhSr3+uRz1tbnU6VsfuVB3CozavsKrviPVYqOSQ4ror0HGBj++lJ89alx7YxKDu7SbftePTrVTVGHH41YaZU9JUtIy4yzxkoZVwkkFIzjOmcqyrKYtSZtg/XUyp1XQ86tqXN7+Y44RxKd5nIIKQry93VRgl6bO4PeiUH2VCdQddd9x1ArSdorZq7t21Mn24KxCQIE5TGQCYI31MxpTVplSjVenxZ8N0PRJTaXWnE9FJUMg629V47Lt0zmYddsGtr/wDrFtyFpSFHmpviwrHwCvEPg4NWH03iNmbK5UxMgaHmDmD5is1bPd80FxB36EZEetGjRo0jU9GjRo0UUaNGjRRRo0aM6KKr12uLhlRLFg27T1H2+vy0R0JB5kZAA+q1I/LXUvhdJ2s2vt22EXDU7a7pttiPU4ENT4bU0AT3mAcJUTz9efx1FNzz+1HaX26oivFHp39eWk9PAlbn80o1l7QdZr0uvN0ah7h0SissMN+0Up+WIsh1SiTnvSk4BSRgatMbX9mw22YH7wKz4qMDlskUz2athd4kpStAfgkfyq3O4jnUX27pbV23bPjVsWtuBEuF1D0uqsSA3IiIbRhJMdQyEjl7vQq66bPaNvg2Btq9HggioVHEKM2jrjABA+eQn/FqOdm+0KZT5lXqf7NMQ6q0A0aq3WE1H2oL5qAUPd91JIIGcj01yNzAL87Sll20r7yDRUe3vt+RKB3gyP7xb0t2Zt0qd750SlAKz14cwM+ZgedM9sbnjf8As7ciYTtuMzCTwj2RtGgymmnsZt0jbqwqdT3EhVSeT7TOd83JC+azn4HkPgkaZmvG08CEpHkNcqv3PRrViJl1upxKfHUcJckuBAUQM4GevLS77ynFqddOZMk+NVzTRUQ20mToAK6yhxJI9dfOHfizZNibl1Rp5opptVdXMhu48J4jlaM+qVE8vQjVx3u0ntmy6pAuVpwJOCtphxaPzCca8rSdt+0BQHqaiqU+qIA4x3ToDzKgPfA5KSR66q7ttq8R3YUJ2rXdnb7EOzt19sUyrgIhUgjL8eVVY2M3dXt5VVMvqBgycJdQtXClYHTn+FScnBPIgkHHIi69G3EtutxkPM1WO0VAHu5Kw0ofnyPzBI+Ovn/uHtbCseqOw6RflCqaEkgRpDh79HwKmwoH9NcW3aRcU2QmHT7ioMFSjnhXVy0Pnw4Gqy2fuLT9UQFDxFbbHMMwfHv/AJBCltLIzlCs/h8a+jdc3Eta3YbkmfXYLbTYJPC6Fn8hnXF21vuXuQqfXI0VyLa/Jmnd8nDkvBPG+fRB5JSPPBPmNJCxeya9LlRqlfdbXWEJw4mE2pXs6vPxEklY/IH46tRBgsU2K1FitJaYaSEpQkYAA6ADV40XV+04I6V8xxBFgxLVmouHdREDyH1PpXKvS6ItlWlWrhmkezUyK5JUCccXCMhI+JOB9dfLyvmBW4Uyv3cXJlTlTA29wPqbU5IcQp1ZdcAKihKUhCUDr6gJ53J7alfq1OsGhUunQTJjVWqoRL+/Q0CltJcQ2SryUtIP+D46+f1ClXbc1wzoVv0VVTcf4UzafJjh9jIJ4FL54Tgk4WCMZPPnpiqivpz2bdw4O422EGTEpaaYKeo09UZtRU2O68IKCQCUkDz5jmNLLemI5tFu5bW5FPQUwZroiVJCOQWMYJPzb4vq2nVYNmd97o2tud5UlC0NtuJjVGhloMNtoRkBCGxyQQCSCPM8ycnN4N6UU3c7YifWaU4JMVcNNUiOAc/BheMeRwFJI8jkatsEuEs3qA57i/ZV/KrI/j4ilb1srZPDqMx4jOuzvjQ51ybdTZVvuO/asZAlRnoq+B1aMZWhKxzHGgkciPLUCt679kdpWESae9GVWVM8b/sqFTZicpyoOOjiwRzzlWNTnYetC8tlaCZCu8cRGXT3uLnnuiW+fzSB+ekQzSrX2/lUmh1iQ6arSmajCqbFFp6phdiyeINd8tOAlYTwqwcnlqixS3XZXS28pSSmTzBj8+FbDAFtX9n3DpVwj2oTqQRvkcgQAOqtak16vNbfdo60briKCaVdLKGJC0+6oqw2T+SmVf4dWnTzA9dVH32hU+ZsJZNYoVWNVj0VxhqPUCnhW6nuy3lQ8lBSEZHkRq0VrVZNdt2l1JJyJkZp/P8AfQFf760mIH7Rh1pd7wUH+kgj4K+FZBLfcXb7HIznl0OW2Yrr6NGjVFTNGvR8teaNFFGjRo0UUa8UcJJ17r8r9xXy0UVWKAr23tgLUrn7NSHeH/I2P+464e/VVuqnXlU3ZdkUCXbACO6qk6mCSeDgGSopVxclZHToNdVlwU3teQis4+0Ka80k+p7rP/6zrrbldm6oX3e864v2kU2h9aFNRX4qX22cICcALJHlnp56su1Da3EW3d7to+o+dWPY+5tra4dXdkASrUE58QOUaGN8/CpB2ZV06TZtTm05NB4HppCjRYzkdvIbTyWhznxDPlywRqK7eI+0+1VfspzmqFB7tGfIFxsfyTpvbXWZVLHt16m1OrCpOF4rbWmK3HS0jhA4AlAAxkE/XScsB40ntYXrDd5GowlLbz547pz+RV+WpcBQRaXSDr3fyWmfhVfjzyHsQS82ZSV5f9JjYfIU6N273f28sKqXBFZZelRe7Dbb2eBRUsJ5459CdVRXKnXnd8L7cku1BDt1w222JCyttlK0KcdbQgkgJyUjHokaefaveI2qXFSfFLnR2h8eZP8AtpJWMj2i/wCgIPR28pKh/dZZR/51j75ZU+G5yy+J/wDVfSey9s21hTl2E+2e8z3hKUkfJXrV0I9Ip8dgNMwo7bQGAhDSQAPkBpCdo2xrfi2s7X4lNYiVlqQw0JkYd04ULcCFJJTjIIUeuno7clGjqDT1WgNudOBclAP5E6VPaLcRI2ylONOIW2ZcUhaVApP36PMctP3fCphY1yNZLAO9axO3VmJWkbiQTTAs+xLbtanNxqPRYURtI592yOJR9SrqT8SdQXtH27Tn9p7hlCBF9qjttuId7lPGMOJzhWMjIJGmg3UodNioXNlsRkkci+4lAP5nUI3jmwK1tNeCYcyNKxT3V/cupX7vi8j8NdXAT3KkjkflUWELd/SLD6pPtpk5/eG9JaxNzKvaN6v0oyFS6XUa8xTEMynFrEJgpyjuiTy5Lxz/AHRq1k+pQ6VEXLnymIsVBAU8+4EISSQBknlzJA+uqFS5Jar7U0Hk3VqFO4h6OR8k/pq3G9W1bG8Nlqt2TPmQmhIRJDkRzhJUjPCFciFJyc4PmB6aVw5wqCkk6HKrvtlaNsuMOoTBWkT1MA/IioR2pdtavu9YdMh2yxSJ0hiX7QDNJKOEtqRlChkA5UD8hqRbIbE0LaC1GadGbEie4OKTNdSC68o8+Zx0HQDyGqwO7Cb4bQOLlWRdq50RslQjF0tFXwKTlB/TW5t322bup86mxdwLfa+yJEr2V2sttLbS0ArhWolIKVlPPwgAkjA1ZVjK53bdsGDb94W7c1PaSy9VmHo0rgGA4WuFSFH4gKIz8vTTH7I1XeuPYW7aNLUXGadLlR2gfwtusJcKflxLWfrpE9qLfSl7rV2EmkJeRSaY0tttyQOBSyVAuLKfLmhAHmAk564FhezRbciwezXVqvUGlMyqu1KqpbWMKShTfC0D8eBKT/i1IyCXEhOsiuVkBJJqQdjeQtza+dHUf+RU3UjPllto/wAydRupVGbZW6lWgsXNbcSmSq4KtOdk1FLcjgU1wrjuNEZUkeFQ5j58+Ut7IcFUfa9+QRgS6lJcSfUJKW/+w65907J1G5Liuuc9Apy/tCuQZcd18BSvZm0pDqemRnBHD0PnpjtXxOYk8psZ8avr9atuyL7DLJTdKhKkAbcxz5CTXFu2hQ4HZfrLLFZp1YcM/wBrek01QMYPLlJUpDfoBxAY05tipZmbS2e4o5V9msD8k4/20mtwbbk2FsFeUKZHYionV1x+MyyRwpZW+lSBgAAeFHQdNOTYyIuDtZakdYwtunMZHzQD/vp1MpwFpKhH6xX/AIpmqu/WlzF3lIVxAiZ5yo8sqY2jRo1TUUaM6NGiijRo0aKKNeKGUkfDXujRRVSt83/2M3isO7FDhYYlpbeV/BxYV/ocX+WrZtkKQCCCPX11X7tTWka7YsmS01xvwCJCcDnge8P8pP5amXZ+vpN+bZUeU46F1CEgQZfPn3jYACj/AHk8KvqdaC7H2nCmX06tEoV4E8ST8SKQa/V3S2z+9Ch8j9KaJ6aqnvS6dud9rJvcgogSSIspY9BlKv8A8bhP+DVrNK3ffbz+kOw50BkJFRZxIhrV+F5HNIJ9DzSfgo6Swi7Ra3SVO+4qUq/lUIPpr5VNdtF1ohPvDMeIzFQ/tRy2l0OzY63UJjyK0ypbilYSEJHNRPphWc6rZLr1Ijx1x6mLedLE+VLbdkVd8hXfFOctxhz5IHVXmdPHacW/v3YtPty74pdrNqOFssOrUlfCBwAqAPMjHArPmkHz02KTsLYdGA9mtunII8+4ST+eNUmKYO6zeLbWRl5yNj4HUVtsE7WW9vhrbIbUSCSYMZknodjBqlYvC00I4Us2YRj+zt994f51ucWtaTcEeo06VDoKGklZQt1qiuvIZVhaSOOI8SMjkQps8j1GCdXquSlWlZNDeqcylsCMyUp4WmhxEk4AA0qHLX2u3srCacikyY81ppT3ft5ZJAIBTxJIJ69PnqqetUhQa7wcR2/M1Ox/qFYMXiGLhEKOYHECemUJnMcxVfJd40JyoyFVIUh2ehRDi6yh+rylH+IhSWkn4IGBrAu6LTlKIU1ZwyCnwwplOWc+imlED6g6srHuDa3bhL9Ei0dSk0/iQpxpoK4yOZPEeZOc8zpqsWPa9zUmJMdokbupbKHg28ykqSFJBwR6jPPXTVqh2UocBI1y/wA1Fbdv7G5dUm1QVBGWSsxyz4Ty5nxqj1UrMWdAq8thdMjtMs05DDMeoe0Ffs54MjiAWTw8zkauBvTvXTdnrEarclTDlSm4bgRXV4Dy8cRJxz4Up5nHqB56Ve59B2YtCuqp1WtMuym2UvKVBQEdc4RyIOeX6jTsu7a21dzqXRxcFGYlNwm+KMiQgKLHEkZH5AA/LTVk13a1p4gfDz/Gve016by3tnCypAzgqgyIQBB1MRvzqm1U7elfqVPlxU0qjxVvtLbS+ytfeNFSSAtOVY4hnI+I0kDu69+wMuzhUCqFJm+2LkLCC6nkMtp8gkrHeHzKvhq3O4Fl9n/bqUuFPtmBMqCBlxhhlP3XnhSjyB+HM+uNcaxYPZ5vmrxqU3Z0OnyZaw3HU80lTbqj0TxDoT0Gep5a0qMGvlsfaUsqKImY25+FYM39uHO6KxxaefLxqlEORR40xmQt72kIdQ4pl9CChzhUDwqHmDjn89fQa+t6qddHZrgVimNoZkVxIhqhtK4u6cbVh1sHzHEEpHqFjU3X2U9rUji/ZSmpA557oDSnoFt0zcDd6m29b8NpmxLHIe7tlOGlvFRUlOPMqXlZ+CB667wZtIf+1Oe417R6ke6PMwPWub5RUgMJ1Xl5bnyHxirIbQWsbM27t+jLAD8WKgPY83D4l/6idTjA9NfhpAbbSkeQ1kJxqrccU4suLzJMnzp1ICQANqrV2wampy2qBbrCsyKrNACB1PRCf1c/TT6tOEmn0OHGQMIZaS2B8AMD+Wqu3XP/AKUO0zTKcx97TbbBdcI5py2SB+bij9E6trDb7qOhPoMausV/UWttabgFR8V5j/tA9aRtP1jjr2xMDwTl85rY0aNGqKn6NGjRooo0aNGiijRo0aKK4tyUtuq059hxAUlaSkg+eqgbb19zYHeWbb1TWWbZriglDivcb5nu1/4SShXwVny1ddaQpJB0he0DtKi+KC47FSlFUi5djukdFY6H4Hof/wCat8IvW2FqZuP2Tg4VdOSh1Sc6Uu2VLSFt+8nMfUedPtJyBr8uIDiClQyDy1W7s0b0rrMb9hrnWpi46Z9wwXzhT6E/2Zz1WkDl+8n4g5smOelb+xcsXiy5nuCNCDoR0NSW76X0cafMcjyqqe8Vk1na+8290bNYWtCDxVeE0nPeIxguhI6+HkseYAI5jT9253Hou5dvR6tSJCFcSQXmOIFTKj5H1HofPUolxG5bSm3EhSVDGDqrlz7S1ex7gl3jtDUGe9Q6ozqG26O6eUD4wjyQrPVJ8JPodONPN3rIt7k8KkZJXtH3VdOR2000gcSWHO8b/e1Tz6jrz51Mu01XvZKHS6YleDIeLqx/Ckf+TqvNp3VNsiQ5UCtLclcN0BSj7gdTxJP0SR+WpTUrppu/FxxItcrr1o1mG17M/SZcYDxZPEQpXMZHLny5cjpsVPs8Qq/ecWtqqQXQkpZKqchpJQ73aQAOMc+E8IyPprJ4ngl63clbg4cxwnaOYOh8qyl5g9xiF2u6bUAeJMZ5gAEHLY7xVc6PTZldrdNpcsKEmry2kFCveQ2tQ5H+Lgyo/E/DV7YFzUBc1NFi1inuVFoKR7G3IQXU8HvDgBz4fP00qLU2JlUTcZd1Ta0ZrKHXXmIpjpQEKUCB4hz5Aka4m2XZhNgX/X7xcuKXUKjUWpTbReaQO4U+viUsY6ny11h9oq3Sri1J+G1XfZ/CTh6HAuAVK2zy2pP1OR/Shv8ApiIy7GlVUJOOYLDJyf8AS3j66t3V9wqHFodccpVXp02pUuDIlGKxIS4sd0k5ykHOArAPz0str+zouwbkl11+tuzpjkZ1lpSmUo7ta+rgx58v11r7H9mJjaerXBUpVbk1mTVo3silSW0JCWyriUMDrxHGc+mpcOZUzKnhmTJr6P2qxW2v3GWrInu2kBIkRnufl6VXLZC3Ye625zablcRLjhlye+mQoESHMjAOfeGVlRHw02oO2myVX3TZapleks1gTkqapcNa24632/ESkJTgjwEnng4PrrhXr2SWbZlyKhSL2ao1HyVIZntcZZB/ChYUkkDyByfjqEWJRnolckwNtkyLjuRQMd+5JCO7iwEq97u8ckk/AqWfgNfV766tcTKr23eWj2AmPdSnnKtx/CkSa+ZsNOWkW5SlWc8yfLbxOVWN303bkh5qwLMAn3XViWVhs+GOj8SlHySB1P06nU82c2yibZ2oxTm1l+a6ovzJSxhUh5XvLP8AIDyAA1GdqtraDtdJjipVBM+8a4Vd7Nkf82QUgqKUj8KEgHA/PJ07AABgaw97cIS2m2twQ2M5OqjpPhqANs9yauLdEqU4sgq0y23j6nn6V7qA7w7gx9ubHqNVW6lEotqbjAnnxkdfp1+ePXU0qNRi0mDImzHkMxY6CtxxZ5JA1Ser1Kd2nd1xFaDgsmiODvR+F4g5DefMq6q+H011hdohxRuLj9k3mevJI6n5SaLp1QAab95WnTmfL50xOyvZUlmkzLtqrSk1O4HA+OP3kMD/AJafqCVf4hqzqRgAa5VDpbdMhNMtpCUoSAABga62k7y5XdPKfc1UZ/x4DQVO00lpAbToKNGjRpapKNGjRoorjV27KJbDaV1eqRYQUMpS84ApQ9QnqfoNLmp9pnbilrKXK2F480pCf+ojSk7QmxDlxXFPuaiyZjVUlFKnUuOFbSilISAB+EYSOXMdemlbtpelr2HWE0Hcbb2iJeKuVTFPb41DPvHlhQ+I1psOw2wuWeJJUt0aoBCfSQZ+fSqq6uLltzOEo5xPrmIqy3/FztnxY+1Ff5m//frow+1HttNICKzw59Qk/wAlHUjo1i7d3DTGJ1Mt+gSoT6cocahNFJ/09fhr8TdituaiD7RZlCWT5+xNj+Q0kpzDUkpUwsf1j+ypw3ckSl0H+n/NZYO9lhz0gtXFGTn98KH+2uou+bTqLJCLgpigR5yEj+eoDO7K21czJFqxo5PnFdcaI/yqGlbuXs/sftVDZk3BU6zT/aM9zGj1J5TjmOpCcnA5gZJA1Ixb4dcrDbXe8R2ASr6iuVm7bHEVIjwI+prk7+2dRn5qLqtSuQY9wRCFnuZAHfBPMDI6KHkr/wCBn7B9ouJf8Zih3A43EuVtISlSlJ4JeOWQQcBfwHI+XpqqFZuvaaM04bftKZUXQk8LtZmOSBn14Crg/MK1ytmdu5W7E6vyYktVNqlPCFw3I6cNtkqV4VIGAUnA9D5jWrfwlpvCym9CwlMcJMcSZIBgAn2eYnwiqxp91dzxNESdYBAPrv1j1r6W3VcUa1bfn1iWlSmIbZcUlPU+QGfLmRz8tKjaafSptRuG5340GmfaUpqIhDD5cQ4teFYzyClqWrqB5Y6DS1s7f+sWPLbsvd6nON8Y7lipY425CenJR5LHwOFDz11Ljttpy7KfKsV+Y3Enrbeiy4oS9AbkZPJaR4m8AE+gz056zLeHpZQpt05K0WDKSBBjx+I5V1fPP96280J4dUEZyZEgifoOophb4WFZNTtmTVbipKH1xOENyGD3b7RUQAUuJ8QxnOB+R0q6Ht1uJbSJMrbW/HJ9MjvqY9irSFYynGQFgcxzxkp12qfbd7xqg/QqnSH5Maq1BiRJqIf7xGW3Atbh4jlII5Yx5ADWlD3cnWm9GpFMXEQ6J0hycxLQQsqW+TjJ90BJHP4Hry0zbMvIa7m1cC85jIpgjdJmDII55ik3sU4Vh68aKExERmCDsrLKCDrGR5Gs7G9e81vZTW9uG6o2hRSp+lyELyQcHkCD+mt1HasqjPhmbW3S255hMZZ/7ddDbHhkXnFW3JcfhPqqj6QpZUgnvkJykdMYA6a71M3Yk1W6ZVFRZkpQalezqfaWlQjjOAp3qlPLxcOc48tRPpbC1JLCDAkmSncjTijbanba8C20qKlDiMCPa2B+6cs96h6+1JcM0hFK2puV11XQPR1oH6ga0ZG4e/F3Ftmn21TbYZkLDaHZ8hPeZI8kjiJOAeWu7Tbk+ym7UMiXIcqLk2bBc4nB3aElxSe9cB5kglOAeXX01p3bfNNl25QodSn+21ilPImOz1JS20VtvFJSQD4VKTkgegHPJ1MliHAlm3TrEwpW5EwpREZbjelV4s0Gyp1wyBMcQE5JMZAGc48qik3Z1yZSk3NuDclZu/ie7pFPpqVJYU5xFPCUg8RAUMEkgac/s0el7SszbPgM0tSYzcpmK2EjhCCFrb8PLOEqBx8dc+15M42NeEGgcUp6PIcdpriMDvG30h1BSVcs4WcZ89K+oKva1aLRqfUSzRocVbyoTqlKlyF94k8TISn3lcJVnPL4nyiIVdOAOuCUqyB5RMcIyG0wOfKh25caalLZKVJgxAAMxMnPnGfKNanNt1V6HuXFrlZhtS2LkIbpk8SwpUZtYylsNn3QT4SU56cz5afE+oxaZDdly30MR2k8S3FnASNV9NFsHZKNHuO5ay7LqTLYcjIlLBWg458DY5JPM+pGcA6W1cqV+dpR1RZRJt+xEnKE80vTE/D0BH4j9M+UT1o3cqD6iUNARxERMbJE5mMsstzFOYeXrdstKAKyZgGQJ1kwNTJjXOBzrT3n3gqO7teYtG3JaKbbK1ZfqLziU94gHBWE5yodQOWD69Tp8bUU+xtv7biU2n1emNtNJypSpKeJajzKlE9VE8ydUGt6sUqg3JU6XXKDDq9MYcLKUPoy42EEgBKwQofRQPz00aFU+z9V5jUapt3Hb7rp4R3dSfcYT+vEPyOtPimAp7lDbaV90kZcISqSdSRIM+vTlUNtduBZlSeI8wdNswSI9PrV45G51nQknvbjp2B+67xfyzrgz9/9v6eCV19teP3G1f7gagtL7J+1s2MxMbZnVGM+hLjbrlUecQ4kjIUMKwQQdSaD2Ytq4OCmzqY4oeb6C6f9ROscRhSDB7xX/Sn8atgLxX7yR5E/UVoye1dtpGJBqylEendj+a9fiP2sttJCuEVVYPzbP8l6mkXZewIKAGbQoaEj0gtf+3Sv3jq+0W2kBTU+1KDPqix93BRBaKif4vDy1PbIsLpwNM26yT/GP7aje79lHG46B/T/AJpj0bfWwK2pCWbjitLWcASMtj/MfD+umEy+3IaQ8y4hxpwBSVoUClQPmCOuvnLQNtatufVVTWaHCtqjPK4kRKbFSypQ+JGD09SNXj2osqHtzZcShU1Mj2dta3T37nGriWcqx6DPkNRYta2FuQm1cKlbjIgeChE+nnUlk7cuCXgANtj5iT86mMuE3JSQpIOfXSE3129taXbcmRXEstMIyUrJ4VBeORQeoV/8PLTjvS8qXYtAk1irPhuOyOScjicVjklOfM4+gBPlqo8dErtAVsXTfFVZom3sdZEWI6/3JnAH8OSD3fLmoc1eXLnrnDMPLv8AyXCUtpOo94nknmflvXt1chH6pMcR56Acz9BvWn2VRezFz8FuyXZVkodKJsqenhacSCcJZA95wcvF0HPPpq8IXgfHSYZ3z2ms2CzT4VciNxoyQ221CjrKEJHQDCQMawjtUbZLVw/bUgfExF6exK0xPEnvtAtVARHumYG5MZnmagtn7S2R3YdB8x+RTpcdwDqne/lvyr73eotFjyWWJL8dLTS5DIeaAw6spUg9UkpGntTt+du6wOFi6oKFHykcTX6qAH66UVeqESp9oq0ZEKUxKYUAQ6w4laT92/5g69wa3u7F9xxaChSULIkEZx1FcX7rNw2hKVBQKkzB60kLn2OrlspdFYsWeGwD/X7Yd79k/EsLBUPkOHXe7N96WbtBWKyip15SxUA2A3JiKjPNFJVkKSo4/F5HV+mWkONJCkgjHnrj1uw7cuNtTdVo0Gag9RIYS5/Makc7UuXTBtr1HEk8jB578Q9IFdDCw2vjYWUnrmPjn8aWlcuHazdKkOwpk6nyoz45ofRkfPPPB+OdJR/a+5tt5q6jtXeTLkX3jS5kjjRj0SvmfooH56dFZ7Ku184LeTQkU5WCouQn1x+H4+FQGozK7IsBkk0W9Lnp/on2pLyR9FJ/30va3lkzPcuLQDqClKknxEifSunWbleSwlUeKT9Yrh0btZVW2lIibiWfMhLT4VTYyOJpXxChlJ/MaYtO3Z2g3GiLaVU6aoSAONmagIJ+eeX66W9T7N15UtCe43LZLTi0tJTUacg8a1HCU5Chkk8tQ2r9km9pThcdZsqoO5yXPZ3oyz9Wzp0owR/MucCv4eID0IV8DUIN8j2eGR4g/wBp9atrQKXacX2V+hLp2YscxmPZXUEIbKuIpAB5ZIzpS21PrVvXNDhv27XXJcZ2QjiiLAhTO9cz3zyiOoz8+Q5chpDP9mncKkYUii0ptAUEhUa4JTWSTgAcWeZPLXqdlt2GQoN0eo+Hke6upXL8068btMPQFJF0FBXMaa/xDmaheS+6pKu6KSnkU9DoQeQ65a1Ya/diEVStt1CjENtzZBXOQ/IcSEBRBK2wDj97w8gc+WNSH+jzay1uF+UxQ46mgfFIdQSeWOeScnVVHtmN1X1JbdodVUpfRK7qzn6cOsSOzNuBUSFPWpEcCvOXcbywf8oGuzb2q0pbevpCeQ//AEflXjbRacU41bQpWuY26ZVZ2v8AaS2tsOII8eqsSFNJCER4KOWAMBI/lpWVfffcDdJxMSyLTNMhk5RU6mnh4f4k5GSf7o1HKJ2bdwqMA5Fp9kUc5H3v3rqwScDxEZzk+upiz2d9y3kKVUdw4MFlIKlmJAJ4QOvNStchOEW2bTiSrmoKV6JCQn1mpSbxz30mOUhPy4j8ayWfsHS2aki4NwrgRW6wFd5/XXUhlpXXwtk/qc/TTcq+5lh2pT1tLrMNHAMYQf8AzjSwgdlqDU5LbNZ3Fr1TfcaEgMsSEMhbROAsBIJ4SfPOpzROyvtrSFpccoKKg+nn3lQdXIJPyWSP01X3FzYPL7x91bp6AJHgJJgeAqdpFzw8LYQgeZ/CqLpt2j1W66nKj1OZW3pchxxECgwlvLwVEgKcUMJ6+QOpu/sRcUO351xP0GPbtOiN97wzHPaZ7w4hyP4Wwc9Rg/DX0EpFrUihR0sU6nRYrKRgIYaShP5Aagm+7Y/ozuQDAAin+Y1cJ7X3TzrbLI4UkgczE+Q+E9aXVhLaG1OOKKiAeg05CsPZ/kqVtdbzZOUssFtPwSFqAGmoHNIDZq+LctrbSiir1ynQVhtfgfkJC/8AmK/D1/TXfmdpLbWASF3El0j/ANFhxQ/PA1RXmG3lxePFlpShxK0STuelOMXbLbCA4sAwNSOVTXcl+5kWfUjaAimvBA7gSiQkjPiwR0VjOCeWeuqL7ZUaBX9zZKL9lym7kDoQiNU0hAaX6HPIkn3SeR8snnq1TPai2ykK4Ptx1OfNcVeNQ/cmlbYb4Q0u0m6KZEueOk+yTOLu3B/AtKscaD5jy6jB1Y2DF1ZsuW14wtLa9VhJCh57p5pqB91h1aXWnElSdASIP4HqKfNv2xDpUZDbLSU468uedSRDYQkADkNVe2S3rqlBrqdutxMMVVkhuFPWviQ8k8kJK/xJV+Bf+FXPVogQRqhxCwdsXe7XmDmCNFDmPzlpVhb3CX08QyO45GqNdoFG5W4G4E2A1Rkx6BTHSxCMhQU04nll3mMEq6454AA8tRSF2dLuuVaHKxXZLhwAEsoOEj0BVgAfADV+5VDjyn+9W0hSvUjWZqmMt4wgD6aeHaG+QylhlXAlIgcIj49ag/R1uVlxaZJ51S+n9jiA4gGVInuKPXik4/6UjXQX2MKCpPIzEn1TLc/86uUmMhI5Aa/XdJ9BqvXiF0s8SnVE+JpkMNpyCR6VRSr9jVLCVLp1XqjCh0BcS4P1Tn9dcTbG0XNrt3LegViooXmSZCpDqO7CUlpxAzzP4sDPx19AnYqFpI4RquG/Gxrl7vtVKnvLj1KOkhp1GeXPPlz/AC/XVrhuNuoUpm7dUWlpKTnMSInPlSl3ZBaQppICgQR5HSrGQnW3I7bja0uNqGUrQQUkfAjkdbPFr5xoqu921D/BHZmTYjfRUNfHkfFPIn6g6klK7bt0UZSWK9SQVjkRKjlpX/brz9BB3O0fQsePCfQ/jQL1aP2zZHhmPx+FO/tI3JdLTsWiUqFUhQ3Y6npciGyFBagr3Fq5lKQBkgAE5HPy11Nsd4n9x9wHWab7Qigx6WC4w+2EqbfDgHFkdcgkeXQ6XFN7bttVBATUqKQSMEtOnH6pP89dCzu0ZttSapWah7fVAurOpdLLxQtEbAxwoGRhPnqvX2WxRLveJQSDrEHTlFId4z9o78PEAkSDlpMRlpnpNT/dm7IEi27euJLpbp9OuBpSnVDOUtuLQpQA+RxqMjtSwnrmntRvYTQERnERHHFKDzshKcpK+WEoJynzPLJxqB0pzaWTdCqlKvSdJpQkKltUqS1llDiiTzxniAJyAfrnTOXP2OrCmy67RFlDfdp7yMRhPXHu9NILwTFgSpTSk/0k6enpUYW66orD6EHLIGZjfUa8vjSxk7wVHcy23KZXZcJmYiqw1RDTlFDjuXOFaU4PVII556+uNOzbuPMqlAvymGW83JVV5zKXwrK0caU4UCfMAjWhBgbLipRajGet5MyKUllxICSgp90jl5anNOuyx6YiQmHXKS0JDqn3OF9I4nFHxKPxOomsKum1S6kk+Bqe0t0tq4nXgs6dSOuZqvdEcuR26EW7Uq6Jc22KfPDM2E+pKXUlsBLaxnmtBJyMnkB6adVs35TLP2Yt6v1yQURm6ewnPVTiikAJGfM41FZFvWDb6rir9tVKkruadGfQ2X53Egrc5nkSQAT8NadRdpM7bK1qHUbhoTlSpj0RbwEgFBS2rCvIZ8GR0GT5DUbWHXbc8KDOexPKPgKjZb+zcRQoTBjORtGp2ArgV7faLetohyWlik1KDWIshqN3xX3rCXAriyORIGcj4a1a32hJNcuWuUGY9S2LQlMyI6HwSp1SChQQvI5jiOORHLJ9M6kBtfYeE6t5x+ilZUpeMqWAT6DGPoNYXqj2f6ZEEdSKS4yhRWEJhlWT68xqRGB4q4ckk/0qz8agU08TK7pO09YnX2hzzqPWZfNJ2sl21Vqs66iHPthDbYOVrddS8TgZPQ5PPyyNM/YLdKtbiruMVhTLgivIWwplkthpKwrLRB5kp4RzPPnqJVjtB7OsMw2zGExMBPBHSI7YDQHknJ5dB01Fp3bStKih0UWghKlnJU45jiPqQkD+erK27K4qFA8BCRzhPzIqZhTTC0kPykbAHPLeJ3zq4BUBpUb/AE+JD22rqJMlllyTHLTKXFgF1ZIwEjzPy1V2q9sO+bpJj2zSHQVcgYcYq/1Hix+Y1xqXtxuRuvVG5l0vSG2FqyW1uFSyPQnJx9T9NXDGEtWTiXr59KeEg8KTxKMZxlkPWnXbpx9BQw2c8pOQ/H5VzrP7PFSvxtVVFWkMw5jq3UojtpHIqP4jn09NMqD2MKWUAyZlRdV58Uoj/pA1aLbuzI9qW9BprTYSiM2EJHoBqaJYQOgGkL7Gry6dUsuqgkwJ0E5CmbezaZbSnhEgCqXS+xdRCg90/PQr1TLX/vnUSq/ZAqsEKVSa9ObI5gPIS6P04Tq/5YQfw6xLhNrHujS7WJ3jJ4m3lA+JqVVu0sQpA9K+ZVd2q3QojaWHWGqxGa5N8By4gfwheCn/AAk6u7sHcl51fbiCq7qS8zVIzio6XX3QhyQ0kDhcUFAEK5lJPnw589MmRQo0j3mkH5jW/GhNx2UtoACR5AaYvcaub1kM3JCoMgxn1z61ExZNMLKmhE7bVs6NGjVRTdGsT8liNw98823xnCeNQTk/DOsuq7dptmlyJ9l/bsKRLorbs3vm2GFuq4ixhvAQCc8WMHUbq+BBUKcsLYXT4ZUYBnroCemsRVhVSGkOoaU6hLrmeFBUApWOuB56wpdizeMNvNOlHvcCwcfPHTVFRBrffQE1uJVXL8S1R00F/unFdy2jHe/eDwoKfFx8R5/HWrahrVku16rtU99mZVaTUGaf7LGcC5Tzkvu8PfxoyFJ5AcJ68tLfa1T7tXX+32uEw+JyjIQZ3GenXoau9KpNKng8ZjLBR3nvJPh/e+Xx1Gqjt1bVSYWt5iG4wOSlEpKB8yeXnqr1ItetTbWoFBcaqFMqECrKtqWSONTlMl/fFBWnkQMEcQ5DPlqYXJTpEbZfdKC1GeQybjdDTZZUeJAdYGQkDKk4Hl5DXQulEE8O30qJeCspWlAemVAabFUA655Z1Nat2aNv6twuOUWmHvThK0toTxH4FOM/TUQn9j2w5Cne4QGC2MrDUtaeD5ji5fXSjEy5m7ZosKh0me7Ht+pyrgSphlbDWErQG1obc8SUcnQGxk9T56w1lM2bcd7TYkN9Ts9NUXILUN5DiWnAkoLjmOFaSeSUDmCc89epxV5sexI8zTKey7S1Qp4RnsOeU55SM8/CmFJ7F1sqR3rFUnIbJwFpmApz06kEa5snsW06ORi4qgyFHCe8dbGT6DKeeos2iuzLHftm3qXLeamVdVSbMOOuKwpLEdJBQh33AHSnIz4ik4+Dg3fplS3Xp22QiQGVyKrGkPLE5pzuoy1R0kqUE4KVJOeHOOYGnW8fvgklC1SI3NIvdmrZDqUuLTwnikwMgBIkTvBH5il692MVIcKEXVObWE8XAru+ID1xgHHx1rHsc1HiQG7ulnvBlHhQeIeo58/prcqVAm0u4ZMR4VSRfMWelCagWnChylpicJ+893hIBBTnPEddGdcMm5bTsaBbSKl9tUagTYbn9VdaU26YaE8KCoDJIBAI88alHajEkyO9V610OyVqrhKViDqYyGRIOuhiKjv/AAg1DhCzeMjgJKQrwYJHUZz11m/4N5gCVu3dNDaiAFENgEnoAT1zr83LBtdykUlNv0ydCt9FSBlLqdPfkRnHvZMKKY4wvkrwqPLKueTjU+7QMaPMs+wnmY7rkRiE4qOymA6Y61dygIbLaD3jSz/Zq/BzBI11/ujEylR75WXWuD2WtA60iY451TpE65kTlpM1CmuxkypakPXXOUtIJKO9aBGOuRjljXQY7GFAbUhMmvTXFK6BUxCc/LAGv1c9sCmSb2epdvSEVmswaZCZDaVKd7yWlRlDvDyBKUqClH69da1HtNuvtWu9VKG4KvS6NVoUkOtqUoOQ0pTHUVDkSEkcJHXnjOol9ocQWYU4o+Z5xXqezloEhfGI8BPu8XPTaedSundjeyGVtpfQqQtQ4wHZa1FQ9QOLmPj01N6B2aLEpakKi0inKVgLCkoQskeRycnHx0gqfSpylUlTkOrftoPstVKeDLoCKcmMgOp4/dSkfeBSTgknpqZdm6oVG0bkaYuIS0RpNKhwaapTCyQH31uIbVy8PCpSxz6aU/Sb7qgHCc+ZNSvdn22mVuNuAlMGIGfhn+c+VWNp+3tvUwJQlmMjhUGwkqAwo9Bj1PpqTR4lNgN8QcjtoSrgzxpA4h5fP4aqpW59QtvfOt3FVocqVbEapFTTaGlqDc32FHdv4APEMJLYPPhKvI6XUBdRj09ij3vSqh9myq7Hr0hpxhUhKkPNOh04QCfeCTw+8M89QquyDHDzrprAUuJCu92B2nPUATmRl619BC+wzwpLraSoFSQVAZA6nQJsZRAEhok8IGFjnxcx+fl66oXDmXSzOsd52m1RVOtqKiDIceSctMzHHElCknxKIZW0OWeHHPXFs6LdNvXFFqVQjTVQoSHJKWw0snjpzK2WPL1WMevlrn7YqR7FS/7db4VHvxIGWmZzy15AHzjrX0SbdbeTxNrStOSMpIIyOuv3quvZRfrdMo1ftuvQZcWTEkNzm/aPFxJkIyrCxyP3iVHHUcXPVitNNL40hREVQ3tsLZ9TKVcQGh5jUGjRo0akpWjRo0aKKNa8mEzK4e9QFYORnWxo0UVpmmRyoKLacj4aDTY5/s0/lrc0aKK1UwGEdGx1zochMrbUkoBSeoOtrXihkaKKqrvnuDc1qXy7Dt+pTIsSJSW5ZYjwEPtKX3qgVPKUMoRgDJHproTN4XWt7qJQm5EP9nno7MeW0gpPeyXm1OIWPxcI8CeuPFz66m+4Wy1Ovq4hVZUuc0pccRXmo8lTSHmgonhUB1HiPnrQX2f6CsPr7tYlOzETUyAod62tBTwpQrGUoHABw9Mar1MXHGSDlM61rm8Twr7M2242SoJKSQkakATO8QSPGlRam7lz3A3X2vtX2VVAplQlAdwjvJznG4G1Z4ccDQ4RgdT1zz1rK34uuBVX6dJqCymWKSIb4aQShxQYU+jp/aIWs8+mOWNN49n6j9zGbQ9LbLKJTRWh/CnESOLvEKOOafESB5ctZB2fqA433bgeUn2mNJB73xJUwgIRg45DhTg+uTrj7NcwBxfH8/nOmP0zg5WpRYyOg4RlmD9JPiU6VDO0FuHW7Uu6HHpNak0tlVMckJRHhtyEvv8Ae8KEr4x4EnIHFn09dZKtu/UaPutZlGdXEYp64sdusRk8PikSUnBHnhCgnoceIZ66aF4bUUu76k9OqCVrcep66cpPHhPdLUFHl5KyBg+Woovs7UN+LITJckyJby2ViY67xPtloJCOFzGQAED589SLYf4ypKsiR8KUt8TwwW7bbzWaUkEgDMqgTPQTE7xEUi39+LuamSKQJ/FJFx+B0sN8oQWWy37vTiAGevx06DuVV4mzFx3E+41JrMSpy4cVx5A4Gv613TeQBzCAR16456yf8N1BMxcpSpBeWoqUrvuZJf78+X74/Llqbx9qqUzZdRthaFvU+oOvPPJdXklTq+NWD5c+npga8at30zxK2qW9xbCnu77tmIUCcgJA1HnypDVPdq5bPE9Mm6VVlNDqbAmd9TRHdLS23EqSo8ISpHeJSUlPPl11yLa32u2RaddlTqilupUmkiMXHG20JM5+SQ24eWPC39ORJGnC12cqGuh1amS5NQl/afdB+RIlqW8UtqyhIUegHP8APWyvs+0B6VKecQtSZMxqc6yVgtrW2gpSCnHNPiJ4fXXP2a4meL4n88qkOL4Rw8JZkyDPCkTEbDIT7Xw1rh7a7l1G76zYCHpIdEqjTTUkJQnhdlMuIRx8hy8yMcvFrV2juWv3fuNVUVeo1WVT4MuYGmF0xpMJstuFLeHwOLjAPIfPnrrSezjSO/S5CqFUp4S886hMKYpng73h40p4eiSUA41JLE2ah2bcrtZjVKqLU4p1ZjuTFKYKnPeJb6E8+upENPcSeI6dfClLi/wwtOhhJBUIEpGWajrPIgTG1NRcBh3mpCT9NY1UmMrq0n8tbo6DXunqy1aYpsYf2Sfy0fZsc8+7T+WtzRoorCzFaYOW0hPy1m0aNFFGjRo0UV//2Q==';
+document.querySelectorAll('img.mic-logo').forEach(i => i.src = LOGO);
+/* ═════════════ 1. CONFIG ═════════════ */
+const API_URL = '';                 // paste the Bursary web app /exec URL here; empty = DEMO
+const DEMO = !API_URL;
+const IN_PREVIEW = (() => { try { return window.self !== window.top; } catch(e) { return true; } })();
+
+/* ═════════════ 2. STATE + STORAGE (OIC-style: local first, sync later) ═════════════ */
+const S = { token:'', staff:null, students:[], products:[], modes:['Cash','Transfer','POS'], cats:['School Fees','Purchases'], group:'All', cart:{}, term:'', portalUrl:'' };
+let CUR = null; window.CUR = null;
+// Everything is kept on the phone so the counter keeps working when data is off.
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('micbur_'+k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('micbur_'+k, JSON.stringify(v)); } catch(e){ toast('Phone storage is full — sync and clear old data.'); } }
+};
+let SNAP  = store.get('snap', null);    // last copy of students, balances and products from the server
+let QUEUE = store.get('queue', []);     // invoices/payments made on this phone: pending → synced (or failed)
+let NEED_LOGIN = false, DEMO_OFFLINE = false, syncing = false;
+const online = () => navigator.onLine && !DEMO_OFFLINE;
+
+async function api(p){
+  if (!online()) throw new Error('OFFLINE');
+  const body = Object.assign({token:S.token}, p);
+  if (DEMO) return demo(body);
+  const r = await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+  return r.json();
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const naira = n => '₦'+Number(n||0).toLocaleString('en-NG');
+const ini = n => String(n||'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const ref = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random()).slice(0,18);
+const hex8 = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b=>b.toString(16).padStart(2,'0')).join('');
+const $ = id => document.getElementById(id);
+function show(id){ document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id)); window.scrollTo(0,0); updateStatus(); }
+function busy(on){ $('busy').classList.toggle('show',on); }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); }
+// PIN is never stored: only a one-way hash, to allow offline login on THIS phone after one online login
+async function hash(t){
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('MIC|'+t)); return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join(''); }
+  catch(e){ let h=0; for (const c of 'MIC|'+t) h=(h*31+c.charCodeAt(0))|0; return 'x'+h; }
+}
+
+/* ── Build what the screens show: server snapshot + this phone's entries not yet in it ── */
+function buildView(){
+  if (!SNAP) return;
+  const studs = SNAP.students.map(s => Object.assign({}, s, {bal:Object.assign({'School Fees':0,'Purchases':0}, s.bal), recent:(s.recent||[]).slice()}));
+  const byId = Object.fromEntries(studs.map(s => [s.id, s]));
+  QUEUE.forEach(op => {
+    const s = byId[op.studentId]; if (!s) return;
+    const isP = op.action==='purchase', amt = isP ? op.total : op.amount, cat = isP ? 'Purchases' : op.category;
+    s.bal[cat] = (s.bal[cat]||0) + (isP ? amt : -amt);
+    s.recent.unshift({ref:op.uid, date:op.status==='pending'?'Waiting to sync':op.status==='failed'?'Sync problem':'Synced', type:isP?'INVOICE':'RECEIPT', category:cat, amount:amt, mode:op.mode||'', flag:op.status});
+  });
+  Object.assign(S, {students:studs, products:SNAP.products, modes:SNAP.modes, cats:SNAP.categories, term:SNAP.term, portalUrl:SNAP.portalUrl});
+}
+async function refreshSnap(){
+  const r = await api({action:'snapshot'});
+  if (r.expired) { NEED_LOGIN = true; throw new Error('Session expired'); }
+  if (!r.ok) throw new Error(r.error);
+  SNAP = r;
+  // entries already synced before this snapshot was taken are now inside it
+  QUEUE = QUEUE.filter(o => !(o.status==='synced' && o.syncedAt <= r.at));
+  store.set('snap', SNAP); store.set('queue', QUEUE);
+  buildView();
+}
+
+/* ── Sync: send waiting entries one by one; the server ignores any it already has (clientRef) ── */
+async function syncNow(manual){
+  if (syncing) return;
+  if (!online()) { if (manual) toast('No internet. Entries stay safe on this phone.'); return updateStatus(); }
+  if (!S.token || NEED_LOGIN) { if (manual) toast('Log in again to sync.'); return updateStatus(); }
+  syncing = true; updateStatus(); let done = 0;
+  try {
+    for (const op of QUEUE.filter(o => o.status==='pending')) {
+      let r;
+      try { r = await api(payloadOf(op)); } catch(e) { break; }                 // lost connection: try later
+      if (r.expired) { NEED_LOGIN = true; break; }
+      if (r.ok) { op.status='synced'; op.serverRef=r.ref; op.syncedAt=new Date().toISOString(); done++; }
+      else { op.status='failed'; op.error=r.error; }
+      store.set('queue', QUEUE);
+    }
+    if (done) { try { await refreshSnap(); } catch(e) { buildView(); } }
+    if (manual) toast(done ? done+' entr'+(done>1?'ies':'y')+' synced ✓' : pendingCount() ? 'Could not sync yet' : 'All entries are synced ✓');
+  } finally { syncing = false; updateStatus(); if ($('s-sync').classList.contains('on')) drawSync(); }
+}
+const payloadOf = op => ({action:op.action, studentId:op.studentId, lines:op.lines, amount:op.amount, category:op.category,
+                          mode:op.mode, payRef:op.payRef, clientRef:op.clientRef, uid:op.uid, when:op.when});
+const pendingCount = () => QUEUE.filter(o => o.status!=='synced').length;
+function updateStatus(){
+  const n = pendingCount(), on = online();
+  const txt = NEED_LOGIN ? '● Log in to sync' : (on ? '● Online' : '● Offline') + (n ? ' · '+n+' to sync' : '');
+  document.querySelectorAll('.net').forEach(e => { e.textContent = syncing ? '⟳ Syncing…' : txt; e.className = 'net ' + (NEED_LOGIN||!on ? 'off' : n ? 'wait' : 'ok'); });
+}
+window.addEventListener('online', () => syncNow());
+window.addEventListener('offline', updateStatus);
+setInterval(() => syncNow(), 60000);
+
+/* ═════════════ 3. LOGIN (online once, then offline on this phone) ═════════════ */
+async function login(){
+  $('lgErr').textContent = '';
+  const id = $('sid').value.trim().toUpperCase(), pin = $('spin').value.trim();
+  if (!id || !pin) return $('lgErr').textContent = 'Enter Staff ID and PIN.';
+  const h = await hash(id+'|'+pin);
+  busy(true);
+  try {
+    if (online()) {
+      let r = null;
+      try { r = await api({action:'login', staffId:id, pin}); } catch(e) { r = null; }        // network failed → offline path
+      if (r && !r.ok) return $('lgErr').textContent = r.error;
+      if (r && r.ok) {
+        Object.assign(S, {token:r.token, staff:r.staff}); NEED_LOGIN = false;
+        store.set('cred', {id, h, staff:r.staff, token:r.token});
+        try { await refreshSnap(); } catch(e) { if (!SNAP) return $('lgErr').textContent = 'Could not load students. Try again.'; buildView(); }
+        enter(); syncNow(); return;
+      }
+    }
+    const c = store.get('cred', null);
+    if (c && c.id === id && c.h === h && SNAP) { Object.assign(S, {staff:c.staff, token:c.token}); buildView(); enter(); toast('Offline mode: entries will sync when data is back.'); }
+    else $('lgErr').textContent = 'No internet. Log in once with data on this phone first.';
+  } finally { busy(false); $('spin').value = ''; }
+}
+function enter(){ $('dashBtn').style.display = S.staff.canDash ? '' : 'none'; $('termLbl').textContent = S.staff.name + ' · ' + S.term; $('q').value=''; drawStudents(); show('s-students'); }
+function logout(){
+  const n = pendingCount();
+  if (n) toast(n+' entr'+(n>1?'ies stay':'y stays')+' on this phone and will sync after the next login.');
+  if (S.token && online() && !DEMO) api({action:'logout'}).catch(()=>{});
+  S.token = ''; show('s-login');
+}
+
+/* ═════════════ 4. STUDENTS ═════════════ */
+function drawStudents(){
+  const q = $('q').value.trim().toLowerCase();
+  const list = S.students.filter(s => !q || (s.name+' '+s.id+' '+s.cls+' '+s.idn).toLowerCase().includes(q)).slice(0,60);
+  $('stList').innerHTML = list.map(s=>{ const due=(s.bal['School Fees']||0)+(s.bal['Purchases']||0);
+    return `<div class="st" onclick="openAccount('${esc(s.id)}')"><div class="av">${esc(ini(s.name))}</div>
+    <div style="flex:1"><b>${esc(s.name)}</b><span>${esc(s.idn||s.id)} · ${esc(s.cls)}</span></div>
+    <span class="${due>0?'amt-r':'amt-g'}" style="font-size:12px">${due>0?naira(due):'Clear'}</span></div>`; }).join('')
+    || '<div class="pad muted">No student matches. Only students registered this term are listed.</div>';
+}
+
+/* ═════════════ 5. ACCOUNT (from the phone's copy — works offline) ═════════════ */
+function openAccount(id){
+  const s = S.students.find(x => x.id === String(id));
+  if (!s) return toast('Student not found.');
+  CUR = window.CUR = {student:s, balances:s.bal, recent:s.recent, parentPhone:s.phone||'', portalUrl:S.portalUrl};
+  const b = s.bal, cell = (k,lbl) => `<div class="bal"><small>${lbl}</small><div class="${b[k]>0?'due':'clr'}">${b[k]>0?naira(b[k]):b[k]<0?'Cr '+naira(-b[k]):'Clear'}</div></div>`;
+  $('accSub').textContent = s.idn || s.id;
+  $('accBody').innerHTML = `
+    <div class="acc-hero"><div class="hero-top"><div class="ph" id="accPhoto">${esc(ini(s.name))}</div>
+      <div><b>${esc(s.name)}</b><div style="font-size:12px;color:rgba(255,255,255,.6)">${esc(s.idn||s.id)} · ${esc(s.cls)}</div></div></div>
+      <div class="bals">${cell('School Fees','School Fees')}${cell('Purchases','Purchases')}</div></div>
+    <div class="acts"><button class="btn gold" onclick="openShop()">🛍️ New Purchase</button><button class="btn navy" onclick="openPay()">💵 Receive Payment</button></div>
+    <button class="btn ghost wide" style="margin-top:10px" onclick="openStatement()">📄 Statement of Account</button>
+    <label class="l">Recent entries</label>
+    <div class="card" style="padding:4px 14px">${s.recent.map(x=>`<div class="row"><div><b style="font-size:13px">${x.type==='RECEIPT'?'Payment':'Invoice'} · ${esc(x.category)}</b>
+      <div class="muted">${x.flag?`<span class="flag ${x.flag}">${esc(x.date)}</span>`:esc(x.date)} ${x.mode?'· '+esc(x.mode):''} · #${esc(x.ref)}</div></div>
+      <span class="${x.type==='RECEIPT'?'amt-g':'amt-r'}">${x.type==='RECEIPT'?'-':'+'}${naira(x.amount)}</span></div>`).join('') || '<div class="row muted">No entries yet.</div>'}</div>`;
+  show('s-account');
+  if (s.hasPhoto && online()) loadPhoto(s.id);
+}
+const PHOTOS = {};
+async function loadPhoto(id){
+  try {
+    const url = PHOTOS[id] !== undefined ? PHOTOS[id] : (PHOTOS[id] = (await api({action:'photo', studentId:id})).dataUrl || '');
+    const box = $('accPhoto');
+    if (url && box && CUR && CUR.student.id === id) { const im = new Image(); im.alt = CUR.student.name; im.src = url; box.textContent=''; box.appendChild(im); }
+  } catch(e) { /* keep initials */ }
+}
+
+/* ═════════════ 6. SHOP (OIC-style till) ═════════════ */
+function openShop(){ S.cart={}; S.group='All'; $('shopSub').textContent = CUR.student.name; drawShop(); show('s-shop'); }
+function drawShop(){
+  const groups = ['All', ...new Set(S.products.map(p=>p.group))];
+  $('groups').innerHTML = groups.map(g=>`<button class="chip ${g===S.group?'on':''}" onclick="S.group='${esc(g)}';drawShop()">${esc(g)}</button>`).join('');
+  $('prods').innerHTML = S.products.filter(p=>S.group==='All'||p.group===S.group).map(p=>{ const q=S.cart[p.id]||0;
+    return `<button class="prod ${q?'in':''}" onclick="addQty('${esc(p.id)}',1)">${q?`<span class="q">${q}</span>`:''}<b>${esc(p.name)}</b><span class="muted">${esc(p.group)}</span><div class="pr">${naira(p.price)}</div></button>`; }).join('')
+    || '<div class="muted">No products yet. Add them in the Products tab.</div>';
+  const lines = Object.entries(S.cart).map(([id,q])=>({p:S.products.find(x=>x.id===id),q}));
+  const total = lines.reduce((s,l)=>s+l.p.price*l.q,0);
+  $('cartbar').innerHTML = lines.length ? `<div style="max-height:150px;overflow:auto">${lines.map(l=>`<div class="cl"><span>${esc(l.p.name)}<br><small class="muted">${naira(l.p.price)} each</small></span>
+      <button class="qb" onclick="addQty('${esc(l.p.id)}',-1)">−</button><b style="width:22px;text-align:center">${l.q}</b><button class="qb" onclick="addQty('${esc(l.p.id)}',1)">+</button>
+      <b style="width:78px;text-align:right">${naira(l.p.price*l.q)}</b></div>`).join('')}</div>
+    <div class="tot"><span>Total</span><span>${naira(total)}</span></div>
+    <button class="btn gold wide" onclick="savePurchase()">Create Invoice · ${naira(total)}</button>`
+    : '<div class="muted" style="text-align:center;padding:8px">Tap items to add them</div>';
+}
+window.addQty = (id,d) => { const q=(S.cart[id]||0)+d; if(q<=0) delete S.cart[id]; else S.cart[id]=Math.min(q,50); drawShop(); };
+// Saved on the phone first (receipt number made here), then synced
+function savePurchase(){
+  const items = Object.entries(S.cart).map(([productId,qty]) => { const p = S.products.find(x=>x.id===productId); return {productId, qty, name:p.name, price:p.price, total:p.price*qty}; });
+  if (!items.length) return;
+  const total = items.reduce((s,l)=>s+l.total,0), sid = CUR.student.id;
+  const op = {action:'purchase', uid:hex8(), clientRef:ref(), when:new Date().toISOString(), studentId:sid,
+              lines:items.map(l=>({productId:l.productId, qty:l.qty})), items, total, status:'pending', staff:S.staff.name};
+  QUEUE.push(op); store.set('queue', QUEUE); buildView(); openAccountQuiet(sid);
+  slip('PURCHASE INVOICE', op.uid, items.map(l=>[l.qty+' x '+l.name, naira(l.total)]), [['TOTAL', naira(total)]],
+       {kind:'INVOICE', amount:total, category:'Purchases', items, balanceAfter:CUR.balances['Purchases']});
+  syncNow();
+}
+function openAccountQuiet(id){ const s=S.students.find(x=>x.id===id); CUR = window.CUR = {student:s, balances:s.bal, recent:s.recent, parentPhone:s.phone||'', portalUrl:S.portalUrl}; }
+
+/* ═════════════ 7. PAYMENT ═════════════ */
+let PAY = {};
+function openPay(){
+  PAY = {category: CUR.balances['School Fees']>0 || !(CUR.balances['Purchases']>0) ? 'School Fees' : 'Purchases', mode:'Cash'};
+  $('paySub').textContent = CUR.student.name; drawPay(); show('s-pay');
+}
+function drawPay(){
+  const due = CUR.balances[PAY.category]||0, amt = $('amt') ? $('amt').value : '';
+  $('payBody').innerHTML = `
+    <label class="l">Paying for</label>
+    <div class="seg seg2">${S.cats.map(c=>`<button class="sg ${PAY.category===c?'on':''}" onclick="PAY.category='${c}';drawPay()">${c}<small>${(CUR.balances[c]||0)>0?naira(CUR.balances[c])+' due':'Clear'}</small></button>`).join('')}</div>
+    <label class="l" for="amt">Amount (₦)</label>
+    <input class="big" id="amt" inputmode="decimal" placeholder="0" value="${esc(amt)}" oninput="this.value=this.value.replace(/[^\\d.]/g,'')">
+    ${due>0?`<button class="chip" style="margin-top:8px" onclick="$('amt').value=${due}">Pay full balance ${naira(due)}</button>`:''}
+    <label class="l">Payment mode</label>
+    <div class="seg">${S.modes.map(m=>`<button class="sg ${PAY.mode===m?'on':''}" onclick="PAY.mode='${m}';drawPay()">${m}</button>`).join('')}</div>
+    ${PAY.mode!=='Cash'?`<label class="l" for="pref">${PAY.mode} reference</label><input class="f" id="pref" placeholder="Bank / POS reference">`:''}
+    <button class="btn navy wide" style="margin-top:18px" onclick="savePay()">Save Payment</button><div class="err" id="payErr"></div>`;
+}
+window.$ = $;
+function savePay(){
+  const amount = Math.round(Number($('amt').value)*100)/100, payRef = $('pref') ? $('pref').value.trim() : '';
+  // Same checks as the server, so an offline entry is not rejected later
+  if (!(amount>0)) return $('payErr').textContent = 'Enter an amount.';
+  if (amount > 2000000) return $('payErr').textContent = 'Above ₦2,000,000. Check for an extra zero.';
+  if (PAY.mode!=='Cash' && !payRef) return $('payErr').textContent = 'Enter the '+PAY.mode+' reference.';
+  const sid = CUR.student.id, before = CUR.balances[PAY.category]||0;
+  const op = {action:'payment', uid:hex8(), clientRef:ref(), when:new Date().toISOString(), studentId:sid,
+              amount, category:PAY.category, mode:PAY.mode, payRef, status:'pending', staff:S.staff.name};
+  QUEUE.push(op); store.set('queue', QUEUE); buildView(); openAccountQuiet(sid);
+  const after = CUR.balances[PAY.category];
+  slip('PAYMENT RECEIPT', op.uid, [[PAY.category+' · '+PAY.mode, naira(amount)]],
+       [['PAID', naira(amount)], ['Balance before', naira(before)], ['Balance now', after<0?'Cr '+naira(-after):naira(after)]],
+       {kind:'RECEIPT', amount, category:PAY.category, mode:PAY.mode, payRef, balanceAfter:after});
+  syncNow();
+}
+
+/* ═════════════ 8. RECEIPT SLIP (58mm) ═════════════ */
+function slip(title, no, lines, totals, meta){
+  const d = new Date().toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'});
+  $('slip').innerHTML = `<div class="c"><img class="logo" src="${LOGO}" alt=""><b>MINHAJ INTERNATIONAL COLLEGE</b><br>Dorayi Babba, Kadawa Bakin Rami, Gwale, Kano<br>Tel: 08063582176, 07065877094<hr><b>${title}</b><br>No: ${esc(no)}<br>${esc(d)}</div><hr>
+    <div>${esc(CUR.student.name)}<br>${esc(CUR.student.idn||CUR.student.id)} · ${esc(CUR.student.cls)}</div><hr>
+    ${lines.map(l=>`<div class="r"><span>${esc(l[0])}</span><span>${esc(l[1])}</span></div>`).join('')}<hr>
+    ${totals.map((t,i)=>`<div class="r">${i?`<span>${esc(t[0])}</span><span>${esc(t[1])}</span>`:`<b class="t">${esc(t[0])}</b><b class="t">${esc(t[1])}</b>`}</div>`).join('')}<hr>
+    <div class="c">Served by: ${esc(S.staff.name)}<br>Thank you<br><small>Powered by AHLIY IMAM SOFTWARE SOLUTIONS</small></div>`;
+  SL = {title, no, lines, totals, d, meta};
+  $('waNum').value = CUR.parentPhone || '';
+  setWa();
+  WAFILE = null; $('waImg').removeAttribute('src');
+  receiptImage(receiptData()).then(blob => { WAFILE = new File([blob], 'MIC_Receipt_'+no+'.jpg', {type:'image/jpeg'}); $('waImg').src = URL.createObjectURL(blob); })
+                             .catch(() => { $('waHint').textContent = 'Could not draw the receipt image on this phone.'; });
+  $('rawbtBtn').href = rawbtLink();
+  show('s-receipt');
+}
+
+/* ── Plain-text slip, 32 characters wide (58mm printers print 32 characters per line) ── */
+let SL = null;
+const W = 32, ascii = t => String(t).replace(/₦/g,'N').normalize('NFKD').replace(/[^\x20-\x7E]/g,'');
+// left text + right amount on one line; a long item name gets its own line, amount below it
+const lr = (l,r) => { l=ascii(l); r=ascii(r); const room=W-r.length-1; return l.length<=room ? l.padEnd(room,' ')+' '+r : l.slice(0,W)+'\n'+r.padStart(W,' '); };
+const ctr = t => { t=ascii(t).slice(0,W); return ' '.repeat(Math.floor((W-t.length)/2))+t; };
+function slipText(){
+  const s = CUR.student, line = '-'.repeat(W);
+  return [ctr('MINHAJ INTERNATIONAL COLLEGE'), ctr('Dorayi Babba, Gwale, Kano'), ctr('Tel 08063582176, 07065877094'), line, ctr(SL.title), ctr('No: '+SL.no), ctr(SL.d), line,
+    ascii(s.name).slice(0,W), ascii((s.idn||s.id)+' '+s.cls).slice(0,W), line,
+    ...SL.lines.map(l=>lr(l[0],l[1])), line, ...SL.totals.map(t=>lr(t[0],t[1])), line,
+    ctr('Served by: '+S.staff.name), ctr('Thank you'), ctr('ais - AHLIY IMAM SOFTWARE')].join('\n');
+}
+// RawBT (free Android app) prints to cheap Bluetooth 58mm printers. ESC/POS: init, then text, then feed + cut.
+function rawbtLink(){
+  const esc_pos = '\x1B\x40' + slipText() + '\n\n\n\x1D\x56\x41\x10';
+  return 'intent:base64,' + btoa(esc_pos) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+}
+function printSlip(){ try { window.print(); } catch(e) { toast('Printing is not allowed here. Use the Bluetooth button.'); } }
+/* ═════════════ 8b. WHATSAPP RECEIPT IMAGE (bank-app style card) ═════════════ */
+let WAFILE = null;
+const waNum = () => $('waNum').value.replace(/\D/g,'');
+const waOk = n => /^234[789]\d{9}$/.test(n);
+function setWa(){
+  const n = waNum();
+  $('waHint').textContent = !n ? 'No parent number on record. Type it as 234XXXXXXXXXX.'
+    : waOk(n) ? 'Tap Send → WhatsApp → pick the parent ('+n+'). The picture goes as a photo; the number is copied so you can paste it in WhatsApp search.'
+    : 'Check the number: it should look like 234XXXXXXXXXX.';
+}
+// 1) Phone share sheet with the image (Android Chrome) → WhatsApp → parent.
+// 2) If the phone cannot share files: save the image, then open the parent's chat to attach it.
+async function sendWa(){
+  const n = waNum();
+  if (n && navigator.clipboard) navigator.clipboard.writeText(n).catch(()=>{});
+  if (!WAFILE) return toast('Receipt image is still being prepared…');
+  if (IN_PREVIEW) return showWaHelp('This demo window blocks sharing. Open the live link (GitHub Pages) on the bursar’s phone to send the picture.');
+  // Share the PICTURE ONLY. When a caption is added, some WhatsApp versions keep the text and drop the image.
+  if (navigator.canShare && navigator.canShare({files:[WAFILE]})) {
+    try { await navigator.share({files:[WAFILE], title:'MIC Receipt'}); return; }
+    catch(e) { if (e && e.name === 'AbortError') return; }     // bursar closed the share menu
+  }
+  // Phone/browser cannot share files: never fall back to a text-only message
+  showWaHelp('This browser cannot attach pictures. Press and hold the receipt picture above → “Share image” → WhatsApp → choose the parent.');
+}
+function showWaHelp(msg){
+  $('waHint').innerHTML = '<b style="color:var(--red)">⚠ ' + esc(msg) + '</b>';
+  $('waImg').scrollIntoView({behavior:'smooth', block:'center'});
+}
+// Rows shown on the card
+function receiptData(){
+  const m = SL.meta, s = CUR.student, isR = m.kind==='RECEIPT';
+  const rows = [
+    ['Transaction Type', isR?'PAYMENT':'PURCHASE', 'blue'],
+    ['Transaction Status', isR?'Successful':'Issued', isR?'green':'blue'],
+    ['Student', s.name], ['Student ID', s.idn||s.id], ['Class', String(s.cls).trim()+(S.term?' · '+S.term:'')],
+    [isR?'Paid For':'Category', m.category]];
+  if (isR) { rows.push(['Payment Mode', m.mode]); if (m.payRef) rows.push(['Bank / POS Reference', m.payRef]); }
+  if (m.items) rows.push(['Items', m.items.map(l=>`${l.qty} x ${l.name} — ${naira(l.total)}`).join('\n')]);
+  rows.push([m.category+' Balance', m.balanceAfter>0 ? naira(m.balanceAfter)+' outstanding' : m.balanceAfter<0 ? 'Credit '+naira(-m.balanceAfter) : 'Fully paid', m.balanceAfter>0?'red':'green']);
+  rows.push(['Transaction Date', SL.d], [isR?'Receipt Number':'Invoice Number', SL.no], ['Served By', S.staff.name+' · Bursary']);
+  return {badge: isR?'RECEIPT':'INVOICE', amount: naira(m.amount), rows};
+}
+function loadImg(src){ return new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=src; }); }
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function wrap(c, text, maxW){
+  const out=[]; String(text).split('\n').forEach(par=>{ let line=''; par.split(' ').forEach(w=>{ const t=line?line+' '+w:w; if(c.measureText(t).width>maxW && line){ out.push(line); line=w; } else line=t; }); out.push(line); }); return out;
+}
+// Draws the card on a 800px-wide canvas and returns a PNG blob
+async function receiptImage(d){
+  try { await document.fonts.ready; } catch(e){}
+  const W2=800, cv=document.createElement('canvas'); cv.width=W2; cv.height=2600; const c=cv.getContext('2d');
+  const BLUE='#1A4BD1', DEEP='#0B2C8F', RED='#D4202A', GRN='#168A3E', INK='#14213D', MUTE='#6B7686';
+  const F = (w,sz) => `${w} ${sz}px Poppins, Inter, Roboto, Arial, sans-serif`, FI = (w,sz) => `${w} ${sz}px Inter, Roboto, Arial, sans-serif`;
+  // measure rows first to know the height
+  const IX=104, IW=W2-2*IX-24; let rowsH=0; const laid=d.rows.map(r=>{ c.font=FI(600,24); const lines=r[2]?[r[1]]:wrap(c,r[1],IW); const h=30+ (r[2]?44:lines.length*34)+26; rowsH+=h; return {r,lines,h}; });
+  const CARD_Y=190, PANEL_Y=CARD_Y+180, H = PANEL_Y+rowsH+40+60+110; cv.height=H;
+  // background + crest-colour ribbons
+  const g=c.createLinearGradient(0,0,W2,H); g.addColorStop(0,DEEP); g.addColorStop(1,BLUE); c.fillStyle=g; c.fillRect(0,0,W2,H);
+  c.lineCap='round'; c.lineWidth=46;
+  c.strokeStyle=RED; c.beginPath(); c.moveTo(-60,H*.30); c.bezierCurveTo(W2*.35,H*.12,W2*.55,H*.55,W2+60,H*.38); c.stroke();
+  c.strokeStyle=GRN; c.beginPath(); c.moveTo(-60,H*.82); c.bezierCurveTo(W2*.3,H*.62,W2*.7,H*1.02,W2+60,H*.78); c.stroke();
+  // header: crest + school name
+  const logo = await loadImg(LOGO).catch(()=>null);
+  c.fillStyle='#fff'; c.beginPath(); c.arc(140,92,58,0,7); c.fill();
+  if (logo) { const s=96/Math.max(logo.width,logo.height); c.drawImage(logo,140-logo.width*s/2,92-logo.height*s/2,logo.width*s,logo.height*s); }
+  c.fillStyle='#fff'; c.font=F(800,34); c.fillText('MINHAJ INTERNATIONAL', 216, 84); c.fillText('COLLEGE', 216, 122);
+  c.font=FI(500,19); c.fillStyle='rgba(255,255,255,.75)'; c.fillText('Knowledge is Nothing Without Practice', 216, 152);
+  // white card with scalloped bottom
+  const CX=40, CW=W2-80, CB=H-110; c.fillStyle='#fff'; rr(c,CX,CARD_Y,CW,CB-CARD_Y,28); c.fill();
+  // badge + amount
+  const badgeBg = d.badge==='RECEIPT'?'#E3F5EA':'#FDECEC', badgeFg = d.badge==='RECEIPT'?GRN:RED;
+  c.font=F(700,20); const bw=c.measureText(d.badge).width+32; c.fillStyle=badgeBg; rr(c,80,CARD_Y+34,bw,38,10); c.fill(); c.fillStyle=badgeFg; c.fillText(d.badge,96,CARD_Y+60);
+  c.fillStyle=INK; c.font=F(800,58); c.fillText(d.amount, 80, CARD_Y+140);
+  // small crest top-right, like the bank logo on a bank receipt
+  c.fillStyle='#fff'; c.strokeStyle='#E3E8F4'; c.lineWidth=2; rr(c,CX+CW-120,CARD_Y+30,84,84,18); c.fill(); c.stroke();
+  if (logo) { const s2=72/Math.max(logo.width,logo.height); c.drawImage(logo,CX+CW-78-logo.width*s2/2,CARD_Y+72-logo.height*s2/2,logo.width*s2,logo.height*s2); }
+  // details panel
+  c.fillStyle='#EEF3FF'; rr(c,80,PANEL_Y,W2-160,rowsH+20,22); c.fill();
+  let y=PANEL_Y+10;
+  laid.forEach(({r,lines,h},i)=>{
+    c.fillStyle=MUTE; c.font=FI(500,21); c.fillText(r[0], IX, y+38);
+    if (r[2]) { const col={blue:[BLUE,'#DCE6FF'],green:[GRN,'#DDF3E5'],red:[RED,'#FBE0E1']}[r[2]]; c.font=F(700,21); const w=c.measureText(r[1]).width+28;
+      c.fillStyle=col[1]; rr(c,IX,y+52,w,38,9); c.fill(); c.fillStyle=col[0]; c.fillText(r[1],IX+14,y+78); }
+    else { c.fillStyle=INK; c.font=FI(600,24); lines.forEach((ln,k)=>c.fillText(ln, IX, y+76+k*34)); }
+    y+=h; if (i<laid.length-1){ c.fillStyle='#D5DEF2'; c.fillRect(IX,y-6,W2-2*IX,2); }
+  });
+  // scallops along the card bottom, in the background colour
+  for (let x=CX+20; x<CX+CW; x+=40){ c.fillStyle=g; c.beginPath(); c.arc(x,CB,13,0,7); c.fill(); }
+  c.fillStyle='rgba(255,255,255,.8)'; c.font=FI(600,18); c.textAlign='center';
+  c.fillText('Dorayi Babba, Kadawa Bakin Rami, Gwale, Kano · 08063582176', W2/2, CB+50);
+  c.fillStyle='rgba(255,255,255,.55)'; c.font=FI(500,16); c.fillText('Powered by AHLIY IMAM SOFTWARE SOLUTIONS', W2/2, CB+80); c.textAlign='left';
+  return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('toBlob failed')),'image/jpeg',0.92));
+}
+
+/* ═════════════ 9. TODAY (cash-up) + SYNC LIST ═════════════ */
+// Built from this phone's entries, so it works offline and always matches the receipts given today
+function openToday(){
+  const todayStr = new Date().toDateString();
+  const mine = QUEUE.filter(o => new Date(o.when).toDateString()===todayStr && o.staff===S.staff.name);
+  const byMode = {}; let invoiced = 0;
+  mine.forEach(o => { if (o.action==='payment') byMode[o.mode]=(byMode[o.mode]||0)+o.amount; else invoiced += o.total; });
+  const all = Object.values(byMode).reduce((a,b)=>a+b,0), nm = id => (S.students.find(s=>s.id===id)||{}).name || id;
+  $('todaySub').textContent = S.staff.name + ' · ' + new Date().toLocaleDateString('en-NG',{dateStyle:'medium'});
+  $('todayBody').innerHTML = `<div class="kpis">${S.modes.map(m=>`<div class="kpi"><small>${m}</small><div>${naira(byMode[m]||0)}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:10px;display:flex;justify-content:space-between"><span>Total collected</span><b style="font:800 18px Poppins;color:var(--green)">${naira(all)}</b></div>
+    <div class="card" style="margin-top:10px;display:flex;justify-content:space-between"><span>Purchases invoiced</span><b>${naira(invoiced)}</b></div>
+    <label class="l">${mine.length} entries on this phone today</label>
+    <div class="card" style="padding:4px 14px">${mine.slice().reverse().map(o=>`<div class="row"><div><b style="font-size:13px">${esc(nm(o.studentId))}</b>
+      <div class="muted">${o.action==='payment'?'Payment · '+esc(o.category)+' · '+esc(o.mode):'Invoice · Purchases'} · #${esc(o.uid)} <span class="flag ${o.status}">${o.status==='synced'?'synced':o.status==='failed'?'problem':'waiting'}</span></div></div>
+      <span class="${o.action==='payment'?'amt-g':'amt-r'}">${naira(o.action==='payment'?o.amount:o.total)}</span></div>`).join('')||'<div class="row muted">Nothing yet today.</div>'}</div>`;
+  show('s-today');
+}
+function openSync(){ drawSync(); show('s-sync'); }
+function drawSync(){
+  const list = QUEUE.filter(o => o.status!=='synced'), nm = id => (S.students.find(s=>s.id===id)||{}).name || id;
+  $('syncBody').innerHTML = `
+    <div class="card"><b style="color:var(--navy)">${online()?'🟢 Online':'🔴 Offline'}</b>
+      <div class="muted" style="margin-top:4px">Data copy from: ${SNAP?esc(new Date(SNAP.at).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'})):'—'}<br>
+      ${list.length} entr${list.length===1?'y':'ies'} waiting. They are safe on this phone and sync automatically when data is back.</div>
+      <button class="btn navy wide" style="margin-top:12px" onclick="syncNow(true)">⟳ Sync now</button>
+      ${NEED_LOGIN?'<button class="btn gold wide" style="margin-top:8px" onclick="show(\'s-login\')">Log in again to sync</button>':''}
+      ${DEMO?`<button class="btn ghost wide" style="margin-top:8px" onclick="DEMO_OFFLINE=!DEMO_OFFLINE;updateStatus();drawSync();if(!DEMO_OFFLINE)syncNow(true)">${DEMO_OFFLINE?'Demo: turn data back ON':'Demo: pretend data is OFF'}</button>`:''}
+    </div>
+    <label class="l">Waiting / problems</label>
+    <div class="card" style="padding:4px 14px">${list.map(o=>`<div class="row"><div><b style="font-size:13px">${esc(nm(o.studentId))}</b>
+      <div class="muted">${o.action==='payment'?'Payment '+esc(o.mode):'Purchase invoice'} · #${esc(o.uid)} · ${esc(new Date(o.when).toLocaleString('en-NG',{dateStyle:'short',timeStyle:'short'}))}</div>
+      ${o.status==='failed'?`<div class="err" style="margin:2px 0 0">${esc(o.error)} <a href="#" onclick="retryOp('${o.uid}');return false">Retry</a></div>`:''}</div>
+      <span class="${o.action==='payment'?'amt-g':'amt-r'}">${naira(o.action==='payment'?o.amount:o.total)}</span></div>`).join('')||'<div class="row muted">Nothing waiting. All synced ✓</div>'}</div>`;
+}
+function retryOp(uid){ const o=QUEUE.find(x=>x.uid===uid); if(o){ o.status='pending'; delete o.error; store.set('queue',QUEUE); syncNow(true); } }
+
+/* ═════════════ 10. DEMO BACKEND (in memory, sample data only) ═════════════ */
+const D = {
+  students:[{id:'260901',idn:'MIC/260901SCH2 F',name:'Aisha Sample Yusuf',cls:'JSS 2 ',phone:'2348000000001'},{id:'260902',idn:'MIC/260902SCH1 M',name:'Umar Demo Bello',cls:'Primary 3 ',phone:''},
+            {id:'260903',idn:'MIC/260903SCH1 F',name:'Hafsa Test Musa',cls:'Nursery 2 A',phone:'2348000000003'},{id:'260904',idn:'MIC/260904SCH2 M',name:'Yusuf Example Sani',cls:'JSS 1 ',phone:'2348000000004'}],
+  products:[{id:'P01',name:'School Uniform (Boys)',group:'Uniform',price:6000},{id:'P02',name:'School Uniform (Girls)',group:'Uniform',price:6500},
+            {id:'P03',name:'Sportswear',group:'Uniform',price:4500},{id:'P04',name:'Hijab (MIC)',group:'Uniform',price:1500},
+            {id:'P05',name:'JSS Textbook Pack',group:'Books',price:8500},{id:'P06',name:'Primary Textbook Pack',group:'Books',price:7000},
+            {id:'P07',name:'Exercise Books (dozen)',group:'Books',price:3500},{id:'P08',name:'School Bag',group:'Other',price:5000}],
+  txn:[{sid:'260901',type:'INVOICE',cat:'School Fees',amt:60000,mode:'',ref:'5e7710ac',date:'04 May 2026',cls:'JSS 1'},{sid:'260901',type:'RECEIPT',cat:'School Fees',amt:60000,mode:'Cash',ref:'7b2a90ef',date:'15 Jun 2026',cls:'JSS 1'},
+       {sid:'260901',type:'INVOICE',cat:'School Fees',amt:124200,mode:'',ref:'c88e1b07',date:'24 Nov 2026',cls:'JSS 2'},{sid:'260901',type:'RECEIPT',cat:'School Fees',amt:100000,mode:'Transfer',ref:'d41f9a20',date:'02 Dec 2026',cls:'JSS 2'},
+       {sid:'260902',type:'INVOICE',cat:'School Fees',amt:112000,mode:'',ref:'a71b2c3d',date:'24 Nov 2026',cls:'Primary 3'},{sid:'260902',type:'RECEIPT',cat:'School Fees',amt:112000,mode:'Cash',ref:'b81c2d3e',date:'26 Nov 2026',cls:'Primary 3'},
+       {sid:'260903',type:'INVOICE',cat:'School Fees',amt:94000,mode:'',ref:'e1f2a3b4',date:'24 Nov 2026',cls:'Nursery 2 A'},{sid:'260903',type:'RECEIPT',cat:'School Fees',amt:50000,mode:'POS',ref:'f1e2d3c4',date:'01 Dec 2026',cls:'Nursery 2 A'},
+       {sid:'260904',type:'INVOICE',cat:'School Fees',amt:121700,mode:'',ref:'a9b8c7d6',date:'24 Nov 2026',cls:'JSS 1'},
+       {sid:'260904',type:'INVOICE',cat:'Purchases',amt:10500,mode:'',ref:'c5d4e3f2',date:'28 Nov 2026',cls:'JSS 1'}],
+  seen:new Set()
+};
+function demoPhoto(id){
+  const hue = {'260901':200,'260902':30,'260903':330,'260904':140}[id]||210;
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='hsl(${hue},45%,82%)'/><circle cx='32' cy='25' r='12' fill='hsl(${hue},30%,45%)'/><path d='M10 64c2-14 11-21 22-21s20 7 22 21z' fill='hsl(${hue},30%,45%)'/></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(svg);
+}
+function demo(p){ return new Promise(res=>setTimeout(()=>res(demoRun(p)),300)); }
+function demoRun(p){
+  const today = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const bal = sid => { const b={'School Fees':0,'Purchases':0}; D.txn.filter(t=>t.sid===sid).forEach(t=>b[t.cat]+= t.type==='INVOICE'?t.amt:-t.amt); return b; };
+  if (p.clientRef && D.seen.has(p.clientRef)) return {ok:true, duplicate:true, ref:p.uid};       // same as server: never saved twice
+  switch(p.action){
+    case 'login': return (String(p.staffId).toUpperCase()==='STAFF/010' && p.pin==='2468')
+      ? {ok:true, token:'demo', staff:{id:'STAFF/010',name:'Bursar Demo',role:'Bursar',canDash:true}} : {ok:false, error:'Staff ID or PIN is not correct.'};
+    case 'snapshot': return {ok:true, at:new Date().toISOString(), term:'1ST Term 2026/2027', portalUrl:'https://mic-portal.example/demo',
+      products:D.products, modes:['Cash','Transfer','POS'], categories:['School Fees','Purchases'],
+      students:D.students.map(s=>({...s, hasPhoto:true, bal:bal(s.id), recent:D.txn.filter(t=>t.sid===s.id).slice(-6).reverse().map(t=>({ref:t.ref,date:t.date,type:t.type,category:t.cat,amount:t.amt,mode:t.mode}))}))};
+    case 'purchase': { const total=p.lines.reduce((s,l)=>s+D.products.find(x=>x.id===l.productId).price*l.qty,0);
+      D.seen.add(p.clientRef); D.txn.push({sid:p.studentId,type:'INVOICE',cat:'Purchases',amt:total,mode:'',ref:p.uid,date:today,cls:D.students.find(s=>s.id===p.studentId).cls.trim()}); return {ok:true, ref:p.uid, total}; }
+    case 'payment': { D.seen.add(p.clientRef); D.txn.push({sid:p.studentId,type:'RECEIPT',cat:p.category,amt:p.amount,mode:p.mode,ref:p.uid,date:today,cls:D.students.find(s=>s.id===p.studentId).cls.trim()}); return {ok:true, ref:p.uid, amount:p.amount}; }
+    case 'photo': return {ok:true, dataUrl:demoPhoto(p.studentId)};
+    case 'logout': return {ok:true};
+    case 'dashboard': return demoDashboard();
+    case 'statement': {
+      const day = t => { const d = new Date(Date.parse(t.date)); return ymd(isNaN(d)?new Date():d); };
+      const want = ['School Fees','Purchases'].includes(p.category) ? p.category : 'All';
+      const list = D.txn.filter(t=>t.sid===p.studentId && (want==='All'||t.cat===want)).map((t,i)=>({day:day(t), ref:t.ref, type:t.type, category:t.cat,
+        debit:t.type==='INVOICE'?t.amt:0, credit:t.type==='RECEIPT'?t.amt:0, mode:t.mode, narration:'', cls:t.cls, term:/May|Jun|Jul/.test(t.date)?'3rd Term':'1ST Term', i})).sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:a.i-b.i);
+      let b=0; list.filter(x=>x.day<p.from).forEach(x=>b+=x.debit-x.credit); const opening=b;
+      const rows=list.filter(x=>x.day>=p.from&&x.day<=p.to).map(x=>{b+=x.debit-x.credit; return {...x, balance:b};});
+      const s=D.students.find(x=>x.id===p.studentId);
+      return {ok:true, from:p.from, to:p.to, category:want, opening, closing:b, totalDebit:rows.reduce((a,x)=>a+x.debit,0), totalCredit:rows.reduce((a,x)=>a+x.credit,0), rows,
+        profile:{id:s.id, idn:s.idn, name:s.name, cls:s.cls.trim(), section:/JSS|SS/.test(s.cls)?'SECONDARY':/Primary/.test(s.cls)?'PRIMARY':'NURSERY', term:'1ST Term 2026/2027', gender:'', parent:'Sample Parent', phone:s.phone, address:'Sample Street, Gwale, Kano'},
+        photo:demoPhoto(s.id), generatedBy:'Bursar Demo', at:new Date().toISOString()}; }
+  }
+  return {ok:false,error:'Unknown request.'};
+}
+/* ═════════════ 11. FEES DASHBOARD (Admin / Proprietor / Accountant / Bursar) ═════════════ */
+let DASH = null, DASH_TERM = '';
+async function openDash(t){
+  if (!online()) return toast('The dashboard needs data. It reads the live school records.');
+  busy(true);
+  try {
+    const r = await api({action:'dashboard', term:t||DASH_TERM||''});
+    if (r.expired) { NEED_LOGIN = true; return toast('Log in again.'); }
+    if (!r.ok) return toast(r.error);
+    DASH = r; DASH_TERM = r.term; drawDash(); show('s-dash');
+  } catch(e) { toast('Could not load the dashboard.'); } finally { busy(false); }
+}
+const pct = (a,b) => b>0 ? Math.round(a/b*100) : 0;
+function drawDash(){
+  const r = DASH, k = r.kpi, rate = pct(k.feesCollected, k.feesExpected), out = k.feesExpected - k.feesCollected;
+  const maxDay = Math.max(1, ...r.days.map(d=>d.amount)), modeTot = Object.values(r.byMode).reduce((a,b)=>a+b,0);
+  const terms = [r.currentTerm, ...r.terms.filter(t=>t!==r.currentTerm), 'All'];
+  $('dashSub').textContent = (r.term==='All'?'All terms':r.term) + ' · ' + r.students + ' students';
+  $('dashBody').innerHTML = `
+    <div class="print-head"><img src="${LOGO}" alt=""><div><b>MINHAJ INTERNATIONAL COLLEGE</b><br>Dorayi Babba, Kadawa Bakin Rami, Gwale, Kano · 08063582176, 07065877094<br>
+      <b>FEES REPORT — ${esc(r.term==='All'?'All terms':r.term)}</b> · printed ${esc(new Date().toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'}))} by ${esc(r.generatedBy)}</div></div>
+    <div class="chips no-print">${terms.map(t=>`<button class="chip ${t===r.term?'on':''}" onclick="openDash('${esc(t)}')">${esc(t==='All'?'All terms':t)}</button>`).join('')}</div>
+    <div class="d-hero"><small>School fees collected</small><div class="d-big">${naira(k.feesCollected)}</div>
+      <div class="d-of">of ${naira(k.feesExpected)} expected · <b>${rate}%</b></div>
+      <div class="d-bar"><span style="width:${Math.min(rate,100)}%"></span></div></div>
+    <div class="kpis" style="margin-top:10px">
+      <div class="kpi"><small>Outstanding</small><div style="color:var(--red)">${naira(Math.max(out,0))}</div></div>
+      <div class="kpi"><small>Purchases sold</small><div>${naira(k.purchasesInvoiced)}</div></div>
+      <div class="kpi"><small>Purchases paid</small><div style="color:var(--green)">${naira(k.purchasesCollected)}</div></div></div>
+    <label class="l">By class (school fees)</label>
+    <div class="card" style="padding:4px 14px">${r.byClass.map(c=>{ const p=pct(c.collected,c.expected); return `<div class="row" style="display:block">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13px">${esc(c.cls)} <span class="muted">· ${c.students}</span></b><span style="font-size:12px;white-space:nowrap">${naira(c.collected)} / ${naira(c.expected)}</span></div>
+      <div class="d-bar sm"><span style="width:${Math.min(p,100)}%;background:${p>=80?'var(--green)':p>=50?'#E0A100':'var(--red)'}"></span></div>
+      <div class="muted">${p}% collected · ${naira(Math.max(c.expected-c.collected,0))} outstanding</div></div>`; }).join('') || '<div class="row muted">No invoices for this term yet.</div>'}</div>
+    <label class="l">Collections by payment mode</label>
+    <div class="card">${Object.entries(r.byMode).map(([m,v])=>`<div style="display:flex;justify-content:space-between;font-size:13px;margin:4px 0"><span>${esc(m)}</span><b>${naira(v)} <span class="muted">${pct(v,modeTot)}%</span></b></div>
+      <div class="d-bar sm"><span style="width:${pct(v,modeTot)}%"></span></div>`).join('') || '<div class="muted">No payments yet.</div>'}</div>
+    <label class="l">Money received — last 14 days</label>
+    <div class="card"><div class="days">${r.days.map(d=>`<div class="day" title="${esc(d.date)}: ${naira(d.amount)}"><span style="height:${Math.max(2,Math.round(d.amount/maxDay*100))}%"></span><small>${esc(d.date.slice(8))}</small></div>`).join('')}</div>
+      <div class="muted" style="margin-top:6px">Highest day: ${naira(maxDay>1?maxDay:0)}</div></div>
+    <label class="l">Debtors (${r.debtors.length}) · ${naira(r.debtTotal)} owed · all terms</label>
+    <div class="card" style="padding:4px 14px">${r.debtors.slice(0,100).map((d,i)=>`<div class="row"><div style="min-width:0"><b style="font-size:13px">${i+1}. ${esc(d.name)}</b>
+      <div class="muted">${esc(d.cls)} · Fees ${naira(Math.max(d.fees,0))} · Other ${naira(Math.max(d.purchases,0))}</div></div>
+      <div style="text-align:right"><span class="amt-r">${naira(d.total)}</span>${d.phone?`<br><a class="remind no-print" target="_blank" rel="noopener" href="https://wa.me/${d.phone}?text=${encodeURIComponent(reminder(d))}">Remind</a>`:''}</div></div>`).join('') || '<div class="row muted">No debtors 🎉</div>'}</div>
+    <button class="btn navy wide no-print" style="margin-top:14px" onclick="printDash()">🖨 Print / Save report as PDF</button>`;
+}
+function reminder(d){
+  return `Assalamu alaikum. This is a kind reminder from *Minhaj International College*.\n${d.name} (${d.cls}) has an outstanding balance of *${naira(d.total)}*`+
+         ` (School fees ${naira(Math.max(d.fees,0))}, other items ${naira(Math.max(d.purchases,0))}).\nPlease pay at the bursary or by transfer. Thank you.`;
+}
+function printDash(){ document.body.classList.add('print-dash'); try { window.print(); } catch(e) { toast('Printing is not allowed here.'); } setTimeout(()=>document.body.classList.remove('print-dash'), 800); }
+function demoDashboard(){
+  const cls = {}, k = {feesExpected:0, feesCollected:0, purchasesInvoiced:0, purchasesCollected:0}, mode = {}, bal = {};
+  D.txn.forEach(t => { const f = t.cat==='School Fees';
+    if (t.type==='INVOICE') { f ? k.feesExpected+=t.amt : k.purchasesInvoiced+=t.amt; } else { f ? k.feesCollected+=t.amt : k.purchasesCollected+=t.amt; mode[t.mode]=(mode[t.mode]||0)+t.amt; }
+    if (f) { const c = cls[t.cls] = cls[t.cls] || {cls:t.cls, expected:0, collected:0, students:1}; t.type==='INVOICE' ? c.expected+=t.amt : c.collected+=t.amt; }
+    const b = bal[t.sid] = bal[t.sid] || {fees:0, purchases:0}; b[f?'fees':'purchases'] += t.type==='INVOICE' ? t.amt : -t.amt; });
+  const days = []; for (let i=13;i>=0;i--){ const d=new Date(Date.now()-i*864e5); days.push({date:d.toISOString().slice(0,10), amount: i===0 ? D.txn.filter(t=>t.date===new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})&&t.type==='RECEIPT').reduce((a,t)=>a+t.amt,0) : [0,45000,0,112000,30000,0,0,50000,100000,0,25000,0,60000][i-1]||0}); }
+  const debtors = D.students.map(s=>{ const b=bal[s.id]||{fees:0,purchases:0}; return {id:s.id,name:s.name,cls:s.cls.trim(),fees:b.fees,purchases:b.purchases,total:b.fees+b.purchases,phone:s.phone}; }).filter(d=>d.total>0).sort((a,b)=>b.total-a.total);
+  return {ok:true, term:'1ST Term 2026/2027', terms:['1ST Term 2026/2027'], currentTerm:'1ST Term 2026/2027', kpi:k, students:D.students.length,
+    byClass:Object.values(cls), byMode:mode, days, debtors, debtTotal:debtors.reduce((a,d)=>a+d.total,0), generatedBy:'Bursar Demo', at:new Date().toISOString()};
+}
+
+/* ═════════════ 12. STATEMENT OF ACCOUNT (bank-style PDF) ═════════════ */
+let STM = null, STMQ = {cat:'All'};
+const ymd = d => { const z = new Date(d.getTime() - d.getTimezoneOffset()*6e4); return z.toISOString().slice(0,10); };
+function openStatement(){
+  const t = new Date(), f = new Date(t.getFullYear(), t.getMonth()-2, 1);       // default: start of the month 2 months ago → today
+  STMQ = {cat:'All', from:ymd(f), to:ymd(t)}; STM = null;
+  $('stmSub').textContent = CUR.student.name; drawStmForm(); show('s-stmt');
+}
+function quick(days){
+  const t = new Date(); STMQ.to = ymd(t);
+  STMQ.from = days==='all' ? '2016-01-01' : days==='year' ? t.getFullYear()+'-01-01' : ymd(new Date(t.getTime() - days*864e5));
+  drawStmForm();
+}
+function drawStmForm(){
+  $('stmBody').innerHTML = `
+    <div class="chips">${[['30 days',30],['90 days',90],['This year','\'year\''],['All time','\'all\'']].map(([l,v])=>`<button class="chip" onclick="quick(${v})">${l}</button>`).join('')}</div>
+    <div class="dates"><div><label class="l" for="sFrom">From</label><input class="f" type="date" id="sFrom" value="${STMQ.from}" max="${ymd(new Date())}" onchange="STMQ.from=this.value"></div>
+      <div><label class="l" for="sTo">To</label><input class="f" type="date" id="sTo" value="${STMQ.to}" max="${ymd(new Date())}" onchange="STMQ.to=this.value"></div></div>
+    <label class="l">Account</label>
+    <div class="seg">${['All','School Fees','Purchases'].map(c=>`<button class="sg ${STMQ.cat===c?'on':''}" onclick="STMQ.cat='${c}';drawStmForm()">${c}</button>`).join('')}</div>
+    <button class="btn gold wide" style="margin-top:16px" onclick="genStatement()">Generate Statement</button>
+    <div class="err" id="stmErr"></div><div id="stmOut"></div>`;
+  if (STM) drawStmPreview();
+}
+async function genStatement(){
+  $('stmErr').textContent = '';
+  if (!online()) return $('stmErr').textContent = 'A statement needs data: it reads the full history from the school records.';
+  if (!STMQ.from || !STMQ.to || STMQ.from > STMQ.to) return $('stmErr').textContent = 'Choose a From date before the To date.';
+  busy(true);
+  try {
+    const r = await api({action:'statement', studentId:CUR.student.id, from:STMQ.from, to:STMQ.to, category:STMQ.cat});
+    if (r.expired) { NEED_LOGIN = true; return $('stmErr').textContent = 'Log in again.'; }
+    if (!r.ok) return $('stmErr').textContent = r.error;
+    STM = r; STM.pdf = null; drawStmPreview();
+    STM.pdf = await statementPDF(r);                       // build the PDF straight away so Share is instant
+  } catch(e) { $('stmErr').textContent = 'Could not make the statement: ' + (e.message||e); }
+  finally { busy(false); }
+}
+const bal = v => v>0 ? naira(v)+' DR' : v<0 ? naira(-v)+' CR' : naira(0);
+const dmy = s => { const d = new Date(s+'T12:00:00'); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); };
+function drawStmPreview(){
+  const r = STM, p = r.profile;
+  $('stmOut').innerHTML = `
+    <div class="card" style="margin-top:14px"><div class="hero-top" style="gap:12px">
+      <div class="ph" style="border-color:var(--gold)">${r.photo?`<img src="${r.photo}" alt="">`:esc(ini(p.name))}</div>
+      <div><b style="color:var(--navy)">${esc(p.name)}</b><div class="muted">${esc(p.idn)} · ${esc(p.cls)}</div>
+      <div class="muted">${esc(dmy(r.from))} – ${esc(dmy(r.to))} · ${esc(r.category==='All'?'All accounts':r.category)}</div></div></div>
+      <div class="kpis" style="margin-top:12px">
+        <div class="kpi"><small>Opening</small><div>${bal(r.opening)}</div></div>
+        <div class="kpi"><small>Charged</small><div style="color:var(--red)">${naira(r.totalDebit)}</div></div>
+        <div class="kpi"><small>Paid</small><div style="color:var(--green)">${naira(r.totalCredit)}</div></div></div>
+      <div class="card" style="margin-top:8px;display:flex;justify-content:space-between;background:${r.closing>0?'var(--redlt)':'var(--greenlt)'}">
+        <span>Closing balance</span><b>${bal(r.closing)}</b></div></div>
+    <div class="card" style="padding:4px 12px;margin-top:10px">
+      <div class="row muted"><span>Opening balance</span><b>${bal(r.opening)}</b></div>
+      ${r.rows.map(x=>`<div class="row"><div style="min-width:0"><b style="font-size:12.5px">${x.type==='RECEIPT'?'Payment'+(x.mode?' · '+esc(x.mode):''):'Invoice'} · ${esc(x.category)}</b>
+        <div class="muted">${esc(dmy(x.day))} · #${esc(x.ref)}</div></div>
+        <div style="text-align:right;white-space:nowrap"><span class="${x.credit?'amt-g':'amt-r'}">${x.credit?'-'+naira(x.credit):'+'+naira(x.debit)}</span><div class="muted">${bal(x.balance)}</div></div></div>`).join('')
+        || '<div class="row muted">No entries in this period.</div>'}</div>
+    <div class="out">
+      <button class="btn wa" onclick="shareStatement()">📲 Send PDF to Parent's WhatsApp</button>
+      <button class="btn navy" onclick="openStatementPDF()">🖨 Open / Print PDF</button>
+      <div class="hint" id="stmHint">${p.phone?'Parent: '+esc(p.phone)+' (copied when you tap Send).':'No parent number on record.'}</div>
+    </div>`;
+}
+async function ensurePdf(){ if (!STM.pdf) { busy(true); try { STM.pdf = await statementPDF(STM); } finally { busy(false); } } return STM.pdf; }
+const pdfName = () => `MIC_Statement_${STM.profile.id}_${STM.from}_to_${STM.to}.pdf`;
+async function shareStatement(){
+  if (STM.profile.phone && navigator.clipboard) navigator.clipboard.writeText(STM.profile.phone).catch(()=>{});
+  if (IN_PREVIEW) return $('stmHint').innerHTML = '<b style="color:var(--red)">⚠ This demo window blocks sharing. Use the live link on the bursar’s phone.</b>';
+  const file = new File([await ensurePdf()], pdfName(), {type:'application/pdf'});
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file], title:'MIC Statement of Account'}); return; } catch(e) { if (e && e.name==='AbortError') return; }
+  }
+  openStatementPDF();
+  $('stmHint').innerHTML = '<b style="color:var(--red)">⚠ This browser cannot attach files. The PDF was saved — in WhatsApp tap 📎 → Document and pick it.</b>';
+}
+async function openStatementPDF(){
+  const url = URL.createObjectURL(await ensurePdf());
+  const a = document.createElement('a'); a.href = url; a.download = pdfName(); a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 120000);
+}
+// Any image (jpg/png/svg) → JPEG data URL that jsPDF can embed
+function toJpeg(src, w, h){
+  return new Promise(ok => { if (!src) return ok(''); const im = new Image(); im.onload = () => { const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,w,h); const s=Math.max(w/im.width,h/im.height); c.drawImage(im,(w-im.width*s)/2,(h-im.height*s)/2,im.width*s,im.height*s);
+    ok(cv.toDataURL('image/jpeg',.9)); }; im.onerror = () => ok(''); im.src = src; });
+}
+function toJpegFit(src, w, h){
+  return new Promise(ok => { const im = new Image(); im.onload = () => { const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,w,h); const s=Math.min(w/im.width,h/im.height); c.drawImage(im,(w-im.width*s)/2,(h-im.height*s)/2,im.width*s,im.height*s);
+    ok(cv.toDataURL('image/jpeg',.92)); }; im.onerror = () => ok(''); im.src = src; });
+}
+// A4 bank-style statement. Standard PDF fonts have no ₦ sign, so amounts show as NGN.
+async function statementPDF(r){
+  if (!window.jspdf) throw new Error('PDF library not loaded — check data and reload once.');
+  const { jsPDF } = window.jspdf, doc = new jsPDF({unit:'mm', format:'a4'}), W = 210, M = 14, p = r.profile;
+  const BLUE=[11,44,143], RED=[212,32,42], GRN=[22,138,62], INK=[31,38,51], MUTE=[107,118,134];
+  const N = v => 'NGN ' + Number(v||0).toLocaleString('en-NG',{minimumFractionDigits:2, maximumFractionDigits:2});
+  const B = v => v>0 ? N(v)+' DR' : v<0 ? N(-v)+' CR' : N(0);
+  const crest = await toJpegFit(LOGO, 220, 191), photo = await toJpeg(r.photo, 240, 290);
+  // ── Letterhead: same layout as the MIC Terminal Result Sheet ──
+  const RRED=[200,16,30], RBLUE=[27,72,160], GREY=[150,150,150];
+  if (crest) doc.addImage(crest,'JPEG',W/2-16,7,32,27.8);
+  doc.setFont('helvetica','bold'); doc.setFontSize(23); doc.setTextColor(...RRED); doc.text('MINHAJ INTERNATIONAL COLLEGE', W/2, 43, {align:'center'});
+  doc.setFont('times','bolditalic'); doc.setFontSize(9.5); doc.setTextColor(40,40,40); doc.text('MOTTO: Knowledge is Nothing Without Practice', W/2, 48.5, {align:'center'});
+  doc.setFont('times','bold'); doc.setFontSize(9); doc.setTextColor(0,0,0); doc.text('Dorayi Babba Police Station, Kadawa Bakin Rami Gwale Kano-Nigeria 08063582176, 07065877094', W/2, 53, {align:'center'});
+  doc.setFont('helvetica','bolditalic'); doc.setFontSize(13); doc.setTextColor(...GREY); doc.text('Statement of Account', W/2, 60, {align:'center'});
+  doc.setDrawColor(40,40,40); doc.setLineWidth(0.6); doc.line(M,63.5,W-M,63.5); doc.setLineWidth(0.25); doc.line(M,64.6,W-M,64.6);
+  // student block (like Section / Class · Student ID · photo)
+  const cap = (t,x,yy,al) => { doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(...GREY); doc.text(t.toUpperCase(), x, yy, {align:al||'left'}); };
+  cap('Section', M+2, 71); cap('Class', M+32, 71);
+  doc.setFont('times','bold'); doc.setFontSize(10); doc.setTextColor(0,0,0); doc.text(String(p.section||'').slice(0,12), M+2, 76.5); doc.setFontSize(11); doc.text(String(p.cls||''), M+32, 76.5);
+  doc.setFont('times','bold'); doc.setFontSize(10); doc.text('Student Identification Number', W/2-8, 71, {align:'center'});
+  doc.setFont('times','normal'); doc.setFontSize(11.5); doc.setTextColor(...RBLUE); doc.text(String(p.idn||p.id), W/2-8, 76.5, {align:'center'});
+  doc.setFont('times','bold'); doc.setFontSize(16); doc.text(String(p.name), W/2-8, 84, {align:'center'});
+  doc.setDrawColor(...RBLUE); doc.setLineWidth(0.5);
+  if (photo) doc.addImage(photo,'JPEG',W-M-27,67,27,33); else { doc.setFillColor(238,243,255); doc.rect(W-M-27,67,27,33,'F'); doc.setTextColor(...RBLUE); doc.setFontSize(16); doc.text(ini(p.name), W-M-13.5, 86, {align:'center'}); }
+  doc.rect(W-M-27,67,27,33);
+  // three bordered boxes (like Average · Position · Grade)
+  const status = r.closing>0 ? 'OWING' : r.closing<0 ? 'CREDIT' : 'CLEAR';
+  [['Opening Balance', B(r.opening), M+4, 'top'], ['Closing Balance', B(r.closing), W/2-8-22, 'bottom'], ['Status', status, W/2+20, 'top']].forEach(([l,v,x,lp]) => {
+    if (lp==='top') cap(l, x + (l==='Status'?17:20), 85, 'center'); else cap(l, x+22, 104.5, 'center');
+    doc.setDrawColor(...RBLUE); doc.setLineWidth(0.5); doc.rect(x, 87, l==='Closing Balance'?44:l==='Status'?34:40, 13);
+    doc.setFont('times','normal'); doc.setFontSize(l==='Status'?14:10.5);
+    doc.setTextColor(...(l==='Status' ? (r.closing>0?RRED:GRN) : l==='Closing Balance' && r.closing>0 ? RRED : RBLUE));
+    doc.text(v, x + (l==='Closing Balance'?22:l==='Status'?17:20), 95.2, {align:'center'}); });
+  // info row (like Session · Term · Term Ended · New Term Begins)
+  doc.setDrawColor(200,200,200); doc.setLineWidth(0.3); doc.line(M,108,W-M,108);
+  const tParts = String(p.term||'').split(' '), sess = tParts.pop() || '', trm = tParts.join(' ');
+  [['Session', sess], ['Term', trm], ['Period From', dmy(r.from)], ['Period To', dmy(r.to)], ['Parent / Guardian', p.parent || '—']].forEach(([l,v],i) => {
+    const x = M + 2 + i*36.4; doc.setFont('times','bold'); doc.setFontSize(9); doc.setTextColor(0,0,0); doc.text(l, x, 113);
+    doc.setFont('times','normal'); doc.setTextColor(...RBLUE); doc.text(doc.splitTextToSize(String(v), 34)[0], x, 118); });
+  [['Account', r.category==='All'?'School Fees + Purchases':r.category], ['Total Charged', N(r.totalDebit)], ['Total Paid', N(r.totalCredit)], ['Parent Phone', p.phone || '—'], ['Generated', new Date(r.at).toLocaleDateString('en-GB') + ' · ' + r.generatedBy]].forEach(([l,v],i) => {
+    const x = M + 2 + i*36.4; doc.setFont('times','bold'); doc.setFontSize(9); doc.setTextColor(0,0,0); doc.text(l, x, 124.5);
+    doc.setFont('times','normal'); doc.setTextColor(...(l==='Total Charged'?RRED:l==='Total Paid'?GRN:RBLUE)); doc.text(doc.splitTextToSize(String(v), 34)[0], x, 129.5); });
+  doc.setDrawColor(200,200,200); doc.line(M,133,W-M,133);
+  // transactions table with running balance
+  const body = [[dmy(r.from), '', 'Opening balance brought forward', '', '', '', B(r.opening).slice(4)]].concat(r.rows.map(x => [
+    dmy(x.day), x.ref, (x.type==='RECEIPT' ? 'Payment' + (x.mode?' - '+x.mode:'') : x.category==='School Fees' ? 'School fees invoice' : 'Purchase invoice') +
+      (x.cls ? ' (' + x.cls + (x.term?' '+x.term:'') + ')' : '') + (x.narration && x.type==='RECEIPT' && /Ref:/.test(x.narration) ? ' ' + x.narration.split('Ref:')[1].trim() : ''),
+    x.category, x.debit ? N(x.debit).slice(4) : '', x.credit ? N(x.credit).slice(4) : '', B(x.balance).slice(4) ]));
+  const at = window.autoTable || ((d,o) => d.autoTable(o));
+  at(doc, { startY: 137, head: [['Date','Ref','Description','Account','Debit','Credit','Balance']], body,
+    foot: [['','','Closing balance','', N(r.totalDebit).slice(4), N(r.totalCredit).slice(4), B(r.closing).slice(4)]],
+    theme:'grid', margin:{left:M, right:M, top:20, bottom:22},
+    styles:{font:'helvetica', fontSize:8, cellPadding:1.8, textColor:INK, lineColor:[220,226,240], lineWidth:0.2, overflow:'linebreak'},
+    headStyles:{fillColor:[27,72,160], textColor:255, fontStyle:'bold'}, footStyles:{fillColor:[238,243,255], textColor:INK, fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[247,249,254]},
+    columnStyles:{0:{cellWidth:21}, 1:{cellWidth:17}, 2:{cellWidth:'auto'}, 3:{cellWidth:22}, 4:{cellWidth:22,halign:'right'}, 5:{cellWidth:22,halign:'right'}, 6:{cellWidth:27,halign:'right'}},
+    didParseCell: d => { if (d.section==='body' && d.column.index===6 && /DR$/.test(d.cell.raw)) d.cell.styles.textColor = RED;
+                         if (d.section==='body' && d.column.index===5 && d.cell.raw) d.cell.styles.textColor = GRN; },
+    didDrawPage: () => { if (doc.internal.getNumberOfPages() > 1 && doc.internal.getCurrentPageInfo().pageNumber > 1) {
+        doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(200,16,30); doc.text('MINHAJ INTERNATIONAL COLLEGE', W/2, 10, {align:'center'});
+        doc.setFont('times','normal'); doc.setFontSize(8.5); doc.setTextColor(27,72,160); doc.text('Statement of Account — ' + p.name + ' (' + (p.idn||p.id) + ')', W/2, 14.5, {align:'center'});
+        doc.setDrawColor(40,40,40); doc.setLineWidth(0.4); doc.line(M,16.5,W-M,16.5); } } });
+  // after the table: key + signature
+  let ey = doc.lastAutoTable.finalY + 8; if (ey > 255) { doc.addPage(); ey = 24; }
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...MUTE);
+  doc.text('DR = amount owed to the school.  CR = credit in favour of the parent.  Amounts in Naira (NGN).', M, ey);
+  doc.text('Please quote the Student ID when paying. Report any difference to the bursary within 7 days.', M, ey+4.5);
+  doc.setDrawColor(...MUTE); doc.line(W-M-60, ey+20, W-M, ey+20); doc.text('Bursar / School stamp', W-M-60, ey+24.5);
+  // footer on every page
+  const n = doc.internal.getNumberOfPages();
+  for (let i=1; i<=n; i++) { doc.setPage(i); doc.setFontSize(7.5); doc.setTextColor(...MUTE);
+    doc.text('Generated from the school records of Minhaj International College.  ·  Powered by AHLIY IMAM SOFTWARE SOLUTIONS', M, 290);
+    doc.text('Page ' + i + ' of ' + n, W-M, 290, {align:'right'}); }
+  return doc.output('blob');
+}
+
+/* expose handlers used in onclick attributes */
+Object.assign(window,{printSlip,setWa,sendWa,login,logout,drawStudents,openAccount,openShop,drawShop,savePurchase,openPay,drawPay,savePay,openToday,openSync,drawSync,syncNow,retryOp,updateStatus,openDash,printDash,openStatement,quick,drawStmForm,genStatement,shareStatement,openStatementPDF,show,S});
+Object.defineProperty(window,'STMQ',{get:()=>STMQ});
+Object.defineProperty(window,'DEMO_OFFLINE',{get:()=>DEMO_OFFLINE,set:v=>{DEMO_OFFLINE=v;}});
+Object.defineProperty(window,'PAY',{get:()=>PAY});
+// Offline app shell (only on the live https site, not inside the Claude preview)
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !IN_PREVIEW) navigator.serviceWorker.register('sw.js').catch(()=>{});
+// After a page reload with a saved login, go straight back in (works offline)
+{ const c = store.get('cred', null); if (c && SNAP) { $('sid').value = c.id; } }
+updateStatus();
+if (DEMO) $('demoNote').innerHTML = '<b>DEMO MODE</b> — Staff ID <b>STAFF/010</b> · PIN <b>2468</b><br>Sample students and products only.';
+}
+</script>
+</body>
+</html>
